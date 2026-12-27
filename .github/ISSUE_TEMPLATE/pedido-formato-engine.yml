@@ -1,0 +1,72 @@
+name: "🧩 Pedido de formato / engine"
+description: Pedir detecção ou pipeline para um motor/formato ainda não suportado (ou suportado só em parte).
+title: "[formato] "
+labels: ["enhancement", "formato"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        O Scanner cresce por estudos em jogos reais: detectar primeiro (dizer onde o texto mora, com evidências), pipeline depois — e só o que der para provar. Este formulário junta o que o estudo precisa **sem você enviar arquivo de jogo nenhum**.
+
+        - **Não anexe arquivos de jogo, textos extraídos, chaves nem dados pessoais.**
+        - O **relatório do scan** do jogo (aba Relatório → salvar JSON/Markdown) é a melhor evidência: ele mostra o que o Scanner já enxerga hoje.
+        - Pedido não é promessa de prazo: o projeto é mantido por uma pessoa, e motor novo entra quando houver estudo e prova.
+  - type: input
+    id: engine-formato
+    attributes:
+      label: Engine ou formato pedido
+      description: Nome do motor/formato e, se souber, a extensão dos arquivos onde o texto mora.
+      placeholder: "Ex.: motor X, textos em arquivos .abc dentro de .pak"
+    validations:
+      required: true
+  - type: input
+    id: jogo-exemplo
+    attributes:
+      label: Jogo de exemplo que você possui
+      description: Um jogo seu, instalado, feito nesse motor — nome e loja. É nele que o estudo seria feito.
+      placeholder: "Nome do jogo (Steam)"
+    validations:
+      required: true
+  - type: dropdown
+    id: situacao-hoje
+    attributes:
+      label: O que o Scanner faz hoje com esse jogo?
+      options:
+        - Não detecta o motor ("desconhecido" ou texto genérico)
+        - Detecta o motor, mas não diz onde o texto mora
+        - Detecta e diz onde o texto mora, mas não extrai
+        - Extrai, mas não devolve / não fecha o caminho de volta
+        - Detecta errado (motor ou línguas) — considere também o formulário de bug
+        - Ainda não testei
+    validations:
+      required: true
+  - type: textarea
+    id: o-que-sabe
+    attributes:
+      label: O que você já sabe sobre onde o texto mora?
+      description: >
+        Estrutura de pastas, extensões, se já existe pasta de idiomas, se a comunidade do jogo
+        usa alguma ferramenta conhecida (nome e link oficial). Só descrição e links públicos —
+        nenhum arquivo, nenhum texto do jogo, nenhuma chave.
+    validations:
+      required: false
+  - type: dropdown
+    id: objetivo
+    attributes:
+      label: O que você quer fazer com isso?
+      options:
+        - Localizar esse jogo para PT-BR
+        - Localizar para outro idioma
+        - Só entender se é viável antes de começar
+        - Outro
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmacoes
+    attributes:
+      label: Confirmações
+      options:
+        - label: Não anexei nenhum arquivo de jogo, texto extraído, chave ou dado pessoal.
+          required: true
+        - label: Entendo que pedido não é promessa de prazo nem de que o formato seja localizável.
+          required: true

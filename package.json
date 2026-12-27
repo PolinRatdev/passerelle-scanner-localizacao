@@ -1,0 +1,20 @@
+{
+  "description": "Passerelle — Scanner de Localização para Tradutores de Jogos (aplicativo de desktop Electron, projeto em evolução — ainda não final): escaneia a pasta de um jogo instalado da sua própria cópia e gera um relatório dizendo onde estão os textos traduzíveis.",
+  "devDependencies": {
+    "electron": "^45.3.2",
+    "electron-packager": "^17.1.2",
+    "electron-builder": "26.18.0"
+  },
+  "name": "passerelle-scanner-localizacao",
+  "private": true,
+  "scripts": {
+    "pack:linux": "electron-packager ./src \"Passerelle — Scanner de Localização para Tradutores de Jogos\" --platform=linux --arch=x64 --out=dist --overwrite --prune=true --icon=./src/icon.png",
+    "pack:win": "electron-packager ./src \"Passerelle — Scanner de Localização para Tradutores de Jogos\" --platform=win32 --arch=x64 --out=dist --overwrite --prune=true",
+    "start": "electron ./src",
+    "test": "node testes/testar-scanner.js && node testes/testar-steam.js && node testes/testar-textfiles.js && node testes/testar-toolmanager.js && node testes/testar-formatdetect.js && node testes/testar-csvcompare.js && node testes/testar-glossary.js && node testes/testar-patchkit.js && node testes/testar-detectors.js && node testes/testar-v401-deteccao.js && node testes/testar-v401-scan.js && node testes/testar-v401-ferramentas.js && node testes/testar-v402-unity.js && node testes/testar-v402-unreal.js && node testes/testar-v402-integracao.js && node testes/testar-v403-godot.js && node testes/testar-v403-linguas.js && node testes/testar-v403-integracao.js && node testes/testar-v404-godot.js && node testes/testar-v404-linguas.js && node testes/testar-v404-integracao.js && node testes/testar-v405-unity.js && node testes/testar-v405-catalogo.js && node testes/testar-v405-unreal.js && node testes/testar-v406-reengine.js && node testes/testar-v407-faith-pack.js && node testes/testar-v408-reverie.js && node testes/testar-rgssad-frosty.js && node testes/testar-rgssad-floral.js"
+  },
+  "version": "4.1.0",
+  "productName": "Passerelle — Scanner de Localização para Tradutores de Jogos",
+  "author": "PolinRatdev",
+  "license": "MIT"
+}

@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passerelle — Scanner de Localização para Tradutores de Jogos</title>
+<style>
+@font-face{font-family:'Pixelify Sans';src:url('pixelify-400.woff2') format('woff2');font-weight:400;font-display:swap}
+/* v4.0.0 — sistema visual da pesquisa-interface-2026-12-20 §7:
+   aço = estrutura/navegação · vermelho = trabalho · dourado = é aqui/faça agora
+   violeta = títulos/foco · Pixelify só títulos/rótulos de grupo.
+   Espaçamento na grade de 8 (meio-passos 4/12): --s1..--s6. */
+:root{
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --bg:#d4d4d4; --card:#f4f4f4; --ink:#22222e; --muted:#5f5a70;
+  --violet:#4a3a6b; --violet2:#6b4fa1; --gold:#b98a1d; --gold-soft:#f3e3b3;
+  --line:#c9c9c9; --ok:#2e7d32; --warn:#8a4d00; --chip:#ececec; /* âmbar 6,3:1 s/ #fff8e6 (era 4,0:1) */
+  --steel-hi:#ffffff; --steel:#dcdcdc; --steel-lo:#b9b9b9; --steel-dark:#8f8f8f;
+  --red-hi:#f0785f; --red:#c22a1b; --red-lo:#7d130c; --red-gloss:rgba(255,255,255,.34);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font-size:14px;
+  background:repeating-linear-gradient(0deg, rgba(255,255,255,.10) 0 1px, rgba(0,0,0,.025) 1px 3px),
+    linear-gradient(180deg,#e8e8e8 0%,#cfcfcf 45%,#dddddd 55%,#c2c2c2 100%);
+  background-attachment:fixed;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.5;overflow:hidden}
+::-webkit-scrollbar{width:14px;height:14px}
+::-webkit-scrollbar-track{background:#d2d2d2}
+::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#f4f4f4,#c4c4c4 50%,#e4e4e4);border:2px outset #e8e8e8;border-radius:7px}
+.frame{height:100vh;display:flex;flex-direction:column;padding:var(--s2);
+  background:linear-gradient(180deg,#fbfbfb 0%,#e2e2e2 48%,#c6c6c6 52%,#d6d6d6 100%);
+  border:3px outset #e8e8e8;border-radius:12px;
+  box-shadow:inset 0 1px 0 #fff, inset 0 -2px 0 rgba(0,0,0,.12)}
+/* Faixa de contexto fina (substitui o cabeçalho alto) */
+.context-bar{flex:0 0 auto;display:flex;gap:var(--s4);align-items:center;flex-wrap:wrap;
+  padding:var(--s1) var(--s3);border-bottom:2px groove #bdbdbd}
+.app-mark{flex:0 0 auto;width:40px;height:40px;border-radius:8px;
+  border:2px outset #f0f0f0;box-shadow:0 2px 0 #8f8f8f, 0 3px 6px rgba(0,0,0,.30), inset 0 1px 0 #fff;
+  background:#241a38;overflow:hidden}
+.app-mark img{width:100%;height:100%;display:block}
+.context-id{display:flex;align-items:center;gap:var(--s3);min-width:0}
+h1{margin:0;font-size:20px;line-height:1.15;font-family:'Pixelify Sans',cursive;
+  color:#2b2140;text-shadow:2px 2px 0 rgba(255,255,255,.9);white-space:nowrap}
+.context-state{font-size:13.5px;color:#3d3654;min-width:0}
+.context-state b{color:#2b2140}
+.context-state .engine-gold{background:linear-gradient(180deg,#f6e3a1,#eec95c 45%,#d9a521 55%,#e8bd3a);
+  border:1px outset #c9971a;border-radius:999px;padding:1px var(--s2);font-weight:700;color:#332500;white-space:nowrap}
+/* Stepper informativo e clicável — nunca prisão */
+.stepper{display:flex;align-items:center;gap:var(--s1);list-style:none;margin:0 0 0 auto;padding:0;flex-wrap:wrap}
+.stepper li{display:flex;align-items:center;gap:var(--s1)}
+.stepper li+li::before{content:"─";color:#8f8f8f;font-weight:700}
+.step-btn{display:inline-flex;align-items:center;gap:var(--s1);min-height:36px;padding:var(--s1) var(--s2);
+  border-radius:999px;border:2px outset #d8d8d8;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700;color:#4a4460;
+  background:linear-gradient(180deg,#f2f2f2,#dcdcdc);text-shadow:0 1px 0 #fff}
+.step-btn:hover{filter:brightness(1.05)}
+.step-btn .n{font-family:'Pixelify Sans',cursive}
+.step-btn.done{color:#1e4d22}
+.step-btn.current{background:linear-gradient(180deg,#ffe98a,#f3c94f 45%,#d9a521 55%,#e8bd3a);
+  border-color:#c9971a;color:#332500;box-shadow:inset 0 2px 4px rgba(0,0,0,.28)}
+/* Corpo: trilho de aço + painel vermelho */
+.shell{flex:1 1 auto;min-height:0;display:flex;gap:var(--s2);padding-top:var(--s2)}
+.rail{flex:0 0 208px;display:flex;flex-direction:column;overflow:hidden;
+  padding:var(--s3) var(--s2);
+  background:repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 1px, rgba(0,0,0,.025) 1px 3px),
+    linear-gradient(180deg,#e8e8e8,#cfcfcf 45%,#dddddd 55%,#c2c2c2);
+  border:2px inset #bdbdbd;border-radius:10px}
+.rail-scroll::-webkit-scrollbar{width:6px}
+.rail-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:var(--s4)}
+.rail-group{display:flex;flex-direction:column;gap:var(--s1)}
+[hidden]{display:none !important}
+.rail-group-label{font-family:'Pixelify Sans',cursive;font-size:12px;letter-spacing:1.5px;
+  text-transform:uppercase;color:#4a4460;margin:0 var(--s2) var(--s1)}
+.rail-item{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:44px;
+  padding:var(--s2);cursor:pointer;text-align:left;font:inherit;font-weight:700;font-size:14px;color:#1e1e2e;
+  background:linear-gradient(180deg,#ffffff 0%,#e9e9e9 45%,#cfcfcf 55%,#dcdcdc 100%);
+  border:2px outset #d8d8d8;border-radius:8px;
+  box-shadow:0 2px 0 #8f8f8f, inset 0 1px 0 #fff;text-shadow:0 1px 0 #fff;
+  transition:transform .05s ease, box-shadow .05s ease, filter .1s ease}
+.rail-item:hover{filter:brightness(1.06)}
+.rail-item:active{transform:translateY(2px);box-shadow:0 0 0 #8f8f8f, inset 0 2px 4px rgba(0,0,0,.25)}
+.rail-item .ic{font-size:20px;line-height:1;filter:drop-shadow(0 2px 1px rgba(0,0,0,.35));flex:0 0 auto}
+.rail-item .rail-short,.rail summary .rail-short{display:none}
+.rail-item .rail-badge{margin-left:auto;font-size:11.5px;font-weight:700;background:#4a3a6b;color:#fff;
+  border-radius:999px;padding:1px var(--s2);white-space:nowrap}
+.rail-item .rail-badge.warn-badge{background:#8a4d00}
+.rail-item.active,.rail-item.in-flow{
+  background:linear-gradient(180deg,#f6e3a1 0%,#eec95c 45%,#d9a521 55%,#e8bd3a 100%);
+  border-color:#c9971a;color:#332500;
+  box-shadow:inset 0 3px 6px rgba(0,0,0,.30), inset 0 -1px 0 rgba(255,255,255,.55);
+  text-shadow:0 1px 0 #fff8d0;transform:translateY(1px)}
+.rail-item.detected{outline:2px solid var(--gold);outline-offset:-2px}
+.rail-item .star{color:#8a6d1a}
+.rail-note{font-size:12.5px;color:#4a4460;margin:0 var(--s2)}
+.rail details{display:flex;flex-direction:column;gap:var(--s1)}
+.rail summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:var(--s2);
+  font-family:'Pixelify Sans',cursive;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#4a4460;
+  padding:var(--s2);border-radius:8px}
+.rail summary:hover{background:rgba(255,255,255,.35)}
+.rail-footer{flex:0 0 auto;margin-top:var(--s3);border-top:2px groove #bdbdbd;padding-top:var(--s3);
+  display:flex;flex-direction:column;gap:var(--s1)}
+.panel-wrap{flex:1 1 auto;min-width:0;min-height:0;position:relative;
+  border:2px inset #5d0d06;border-radius:10px;
+  background:radial-gradient(120% 70% at 18% 0%, var(--red-gloss) 0%, rgba(255,255,255,0) 55%),
+    linear-gradient(180deg,var(--red-hi) 0%,var(--red) 42%,#a01c10 68%,var(--red-lo) 100%);
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.35)}
+.panel-wrap.wp-violeta{background:radial-gradient(120% 70% at 18% 0%, rgba(255,255,255,.25) 0%, rgba(255,255,255,0) 55%),
+    linear-gradient(180deg,#7a5fb8 0%,#4a3a6b 45%,#2b2140 100%)}
+.panel-wrap.wp-papel{background:repeating-linear-gradient(0deg, rgba(74,58,107,.12) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg, rgba(74,58,107,.12) 0 1px, transparent 1px 24px),
+    linear-gradient(180deg,#f6ecd2,#e8d9ae)}
+.panel-wrap.wp-imagem{background-size:cover;background-position:center;background-repeat:no-repeat}
+main{height:100%}
+.tab-panel{display:none;height:100%;overflow:auto;padding:var(--s4)}
+.tab-panel.active{display:block}
+.card{background:linear-gradient(180deg,rgba(253,253,253,.97),rgba(239,239,239,.97));
+  border:2px outset #e6e6e6;border-radius:10px;max-width:760px;
+  padding:var(--s4);margin-bottom:var(--s4);
+  box-shadow:inset 0 1px 0 #fff, 0 3px 8px rgba(0,0,0,.28)}
+#panel-report .card,#panel-config .card{max-width:none} /* tabelas usam a largura toda */
+h2{margin:0 0 var(--s1);font-size:18px;color:var(--violet);font-family:'Pixelify Sans',cursive;
+  border-bottom:2px groove #d0d0d0;padding-bottom:var(--s1)}
+h3{margin:var(--s4) 0 var(--s1);font-size:15.5px;color:var(--violet);font-family:'Pixelify Sans',cursive}
+p{margin:var(--s2) 0}
+.muted{color:var(--muted);font-size:13px}
+.badges{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s2) 0}
+.badge{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.5));
+  border:1px outset #fff;color:#2b2140;padding:var(--s1) var(--s2);border-radius:999px;font-size:12px;
+  box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.wp-controls{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
+.wp-btn{display:inline-flex;align-items:center;min-height:44px;padding:var(--s2) var(--s3);
+  border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;border:2px outset #d8d8d8;
+  background:linear-gradient(180deg,#ffffff 0%,#e9e9e9 45%,#cfcfcf 55%,#dcdcdc 100%);
+  color:#1e1e2e;font-family:inherit;
+  box-shadow:0 2px 0 #8f8f8f, 0 3px 4px rgba(0,0,0,.28), inset 0 1px 0 #fff;
+  text-shadow:0 1px 0 #fff;transition:transform .05s ease, box-shadow .05s ease}
+.wp-btn:hover{filter:brightness(1.05)}
+.wp-btn:active{transform:translateY(2px);box-shadow:0 0 0 #8f8f8f, 0 1px 2px rgba(0,0,0,.30), inset 0 2px 4px rgba(0,0,0,.25)}
+.wp-btn[aria-pressed="true"]{background:linear-gradient(180deg,#f6e3a1,#eec95c 45%,#d9a521 55%,#e8bd3a);
+  border-color:#c9971a;box-shadow:inset 0 2px 4px rgba(0,0,0,.3)}
+.wp-status{font-size:12.5px;color:#4a4460}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid var(--violet2);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;gap:var(--s2);border:2px outset #d8d8d8;border-radius:7px;
+  min-height:44px;padding:var(--s2) var(--s4);font-size:14.5px;cursor:pointer;margin:var(--s1) var(--s2) var(--s1) 0;
+  font-family:inherit;font-weight:700;color:#1e1e2e;
+  background:linear-gradient(180deg,#ffffff 0%,#e9e9e9 45%,#cfcfcf 55%,#dcdcdc 100%);
+  box-shadow:0 3px 0 #8f8f8f, 0 5px 8px rgba(0,0,0,.30), inset 0 1px 0 #fff;
+  text-shadow:0 1px 0 #fff;transition:transform .05s ease, box-shadow .05s ease, filter .1s ease}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translateY(3px);
+  box-shadow:0 0 0 #8f8f8f, 0 1px 2px rgba(0,0,0,.30), inset 0 2px 4px rgba(0,0,0,.28)}
+.btn:disabled{background:linear-gradient(180deg,#e4e4e4,#cfcfcf);color:#595959;cursor:not-allowed;
+  box-shadow:0 2px 0 #a9a9a9, inset 0 1px 0 #fff;text-shadow:none} /* 4,5:1 — motivo ao lado (.btn-reason) */
+.btn-reason{font-size:12.5px;color:var(--warn);font-weight:600}
+.btn.gold{background:linear-gradient(180deg,#ffe98a 0%,#f3c94f 45%,#d9a521 55%,#e8bd3a 100%);
+  border-color:#c9971a;color:#332500;
+  box-shadow:0 3px 0 #8a6d1a, 0 5px 8px rgba(0,0,0,.30), inset 0 1px 0 #fff8d0}
+.btn.gold:disabled{background:linear-gradient(180deg,#efe3c2,#ddd0a8);color:#595959;box-shadow:0 2px 0 #a9a9a9}
+.btn.gold:active{transform:translateY(3px);
+  box-shadow:0 0 0 #8a6d1a, 0 1px 2px rgba(0,0,0,.30), inset 0 2px 4px rgba(0,0,0,.28)}
+.btn.ghost{background:linear-gradient(180deg,#f2effc 0%,#ddd8f2 50%,#c9c2e8 100%);
+  border-color:#b9aede;color:#2b2140;
+  box-shadow:0 3px 0 #7d73a8, 0 5px 8px rgba(0,0,0,.28), inset 0 1px 0 #fff}
+.btn.ghost:active{transform:translateY(3px);
+  box-shadow:0 0 0 #7d73a8, 0 1px 2px rgba(0,0,0,.30), inset 0 2px 4px rgba(0,0,0,.28)}
+.status{margin-top:var(--s2);font-size:13.5px}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);margin-top:var(--s3)}
+.stat{background:linear-gradient(180deg,#f8f8f8,#e6e6e6);border:2px outset #dedede;border-radius:8px;
+  padding:var(--s3);text-align:center;box-shadow:inset 0 1px 0 #fff}
+.stat b{display:block;font-size:22px;color:var(--violet)}
+.stat span{font-size:12.5px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:var(--s2)}
+th,td{border-bottom:1px solid var(--line);padding:var(--s2);text-align:left;vertical-align:top}
+th{color:var(--violet);font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;
+  background:linear-gradient(180deg,#f2f2f2,#d8d8d8);border-bottom:2px groove #bdbdbd}
+td code{font-size:12px;word-break:break-all}
+td .sample{font-size:12px;color:var(--muted);font-style:italic}
+.alta{color:#7d130c;font-weight:700}.media{color:var(--warn);font-weight:700}.baixa{color:#5f5a70;font-weight:700}
+.ok{color:var(--ok);font-weight:600}.warn{color:var(--warn);font-weight:600}
+.risk{border-left:4px solid var(--warn);padding:var(--s2) var(--s3);background:#fff8e6;border-radius:0 6px 6px 0;margin:var(--s2) 0}
+.ok-card{border-left:4px solid var(--ok);padding:var(--s2) var(--s3);background:#eef7ee;border-radius:0 6px 6px 0;margin:var(--s2) 0}
+.progress{height:16px;border:2px inset #c6c6c6;border-radius:8px;background:#d8d8d8;margin-top:var(--s2);overflow:hidden}
+.progress i{display:block;height:100%;width:0%;background:linear-gradient(180deg,#ffe98a,#d9a521);transition:width .2s ease}
+.progress.indeterminate i{width:38%;animation:progress-slide 1.1s ease-in-out infinite alternate}
+@keyframes progress-slide{from{margin-left:0}to{margin-left:62%}}
+pre.log{white-space:pre-wrap;word-break:break-word;background:#2b2140;color:#f3e3b3;
+  padding:var(--s3);border-radius:6px;font-size:12px;max-height:220px;overflow:auto}
+input[type="text"]{font:inherit;font-size:14px;min-height:44px;padding:var(--s2) var(--s3);border:2px inset #c6c6c6;
+  border-radius:6px;background:#fff;box-shadow:inset 0 2px 4px rgba(0,0,0,.12)}
+.field{margin:var(--s2) 0}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:var(--s1)}
+.field .row{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
+.field .row input{flex:1 1 260px;min-width:0}
+.field .row .btn{margin:0}
+select{width:100%;min-height:44px;padding:var(--s2) var(--s3);font:inherit;font-size:14px;border:2px inset #c6c6c6;border-radius:6px;background:#fff;margin-top:var(--s2);box-shadow:inset 0 2px 4px rgba(0,0,0,.12)}
+footer{flex:0 0 auto;padding:var(--s1) var(--s3) 2px;color:#5a5468;font-size:12px;text-align:center}
+/* Cartão de detecção + continuar/recentes + arrastar-e-soltar */
+.detection-card{border-left:6px solid var(--gold)}
+.detection-card .confidence{font-weight:700}
+.detection-evidence{margin:var(--s2) 0;padding-left:var(--s5)}
+.recent-list{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s2)}
+.drop-hint{border:2px dashed #b9aede;border-radius:8px;padding:var(--s3);margin-top:var(--s3);
+  color:#4a4460;background:rgba(255,255,255,.55);font-size:13px}
+body.dragging .panel-wrap{outline:4px dashed var(--gold);outline-offset:-8px}
+body.dragging .drop-hint{background:var(--gold-soft);color:#332500;font-weight:700}
+/* Rail compacto abaixo de 900px: ícone + rótulo curto (nunca só ícone) */
+@media (max-width:900px){
+  .rail{flex-basis:64px;padding:var(--s2) var(--s1)}
+  .rail-scroll{gap:var(--s2)}
+  .rail-item .ic{font-size:18px}
+  .rail-group-label,.rail-note{display:none}
+  .rail-item{flex-direction:column;gap:var(--s1);padding:var(--s2) var(--s1);font-size:11px;text-align:center}
+  .rail-item .rail-label,.rail summary .rail-label{display:none}
+  .rail-item .rail-short,.rail summary .rail-short{display:block;line-height:1.1}
+  .rail-item .rail-badge{display:none}
+  .rail summary{justify-content:center;font-size:11px;text-align:center}
+  .step-btn .step-label{display:none}
+  h1{font-size:17px}
+}
+@media (max-width:760px){ .stat-grid{grid-template-columns:1fr} }
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .progress.indeterminate i{margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="frame">
+  <header class="context-bar">
+    <div class="context-id">
+      <div class="app-mark"><img id="app-icon" src="icon.png" alt="Passerelle"></div>
+      <h1>Passerelle</h1>
+    </div>
+    <p class="context-state" id="context-state">Nenhum jogo escolhido ainda — escolha a pasta para começar.</p>
+    <ol class="stepper" id="stepper" aria-label="Etapas do fluxo">
+      <li><button type="button" class="step-btn" data-step="1" aria-label="Etapa 1: Jogo"><span class="n">1</span><span class="step-label">Jogo</span></button></li>
+      <li><button type="button" class="step-btn" data-step="2" aria-label="Etapa 2: Scan"><span class="n">2</span><span class="step-label">Scan</span></button></li>
+      <li><button type="button" class="step-btn" data-step="3" aria-label="Etapa 3: Textos"><span class="n">3</span><span class="step-label">Textos</span></button></li>
+      <li><button type="button" class="step-btn" data-step="4" aria-label="Etapa 4: Traduzir"><span class="n">4</span><span class="step-label">Traduzir</span></button></li>
+      <li><button type="button" class="step-btn" data-step="5" aria-label="Etapa 5: Instalador"><span class="n">5</span><span class="step-label">Instalador</span></button></li>
+    </ol>
+  </header>
+  <div class="shell">
+  <nav class="rail" id="rail" aria-label="Navegação principal">
+    <div class="rail-scroll">
+    <div class="rail-group" aria-label="Fluxo">
+      <p class="rail-group-label">Fluxo</p>
+      <button type="button" class="rail-item" data-tab="scan" title="Jogo e scan (Ctrl+1)"><span class="ic">🔍</span><span class="rail-label">Jogo e scan</span><span class="rail-short">Jogo</span><span class="rail-badge" id="badge-scan" hidden></span></button>
+      <button type="button" class="rail-item" data-tab="report" title="Relatório (Ctrl+2)"><span class="ic">📄</span><span class="rail-label">Relatório</span><span class="rail-short">Relat.</span><span class="rail-badge warn-badge" id="badge-report" hidden></span></button>
+      <button type="button" class="rail-item" data-nav="textos" title="Textos do motor deste jogo (Ctrl+3)"><span class="ic">📥</span><span class="rail-label">Textos</span><span class="rail-short">Textos</span><span class="rail-badge" id="badge-textos" hidden></span></button>
+      <button type="button" class="rail-item" data-tab="projeto" title="Projeto: comparar, checar, instalador (Ctrl+4)"><span class="ic">🧾</span><span class="rail-label">Projeto</span><span class="rail-short">Projeto</span><span class="rail-badge" id="badge-projeto" hidden></span></button>
+    </div>
+    <div class="rail-group" aria-label="Este jogo">
+      <p class="rail-group-label">Este jogo</p>
+      <div id="este-jogo-list"></div>
+      <p class="rail-note" id="este-jogo-note">Escaneie um jogo e o motor dele aparece aqui, em dourado.</p>
+    </div>
+    <details class="rail-group" id="other-engines">
+      <summary id="other-engines-summary"><span class="rail-label">Motores suportados</span><span class="rail-short">Motores</span></summary>
+      <div id="other-engines-list">
+      <button type="button" class="rail-item" data-tab="unreal" data-engine="Unreal"><span class="ic">📥</span><span class="rail-label">Unreal</span><span class="rail-short">Unreal</span></button>
+      <button type="button" class="rail-item" data-tab="unity" data-engine="Unity"><span class="ic">🎮</span><span class="rail-label">Unity</span><span class="rail-short">Unity</span></button>
+      <button type="button" class="rail-item" data-tab="godot" data-engine="Godot"><span class="ic">🤖</span><span class="rail-label">Godot</span><span class="rail-short">Godot</span></button>
+      <button type="button" class="rail-item" data-tab="renpy" data-engine="Ren'Py"><span class="ic">💬</span><span class="rail-label">Ren'Py</span><span class="rail-short">Ren'Py</span></button>
+      <button type="button" class="rail-item" data-tab="rpgmaker" data-engine="RPG Maker"><span class="ic">🗡️</span><span class="rail-label">RPG Maker</span><span class="rail-short">RPG Mk</span></button>
+      <button type="button" class="rail-item" data-tab="texto" data-engine="Texto"><span class="ic">📝</span><span class="rail-label">Texto genérico</span><span class="rail-short">Texto</span></button>
+      </div>
+    </details>
+    </div>
+    <div class="rail-footer">
+      <button type="button" class="rail-item" data-tab="config"><span class="ic">⚙️</span><span class="rail-label">Configuração</span><span class="rail-short">Config</span></button>
+      <button type="button" class="rail-item" data-tab="guide"><span class="ic">📖</span><span class="rail-label">Guia</span><span class="rail-short">Guia</span></button>
+      <button type="button" class="rail-item" data-tab="manifest"><span class="ic">🗂️</span><span class="rail-label">Manifesto</span><span class="rail-short">Manif.</span></button>
+    </div>
+  </nav>
+  <div class="panel-wrap" id="panel-wrap">
+    <main>
+      <section class="tab-panel active" id="panel-scan">
+        <div class="card" id="resume-card" hidden>
+          <h2>↩️ Continuar de onde parou</h2>
+          <p class="status" id="resume-status"></p>
+          <p><button class="btn gold" id="resume-scan-btn">🔍 Escanear este jogo</button>
+          <button class="btn" id="resume-change-btn">📂 Outro jogo…</button></p>
+          <div id="recent-wrap" hidden><p class="muted">Jogos recentes:</p><div class="recent-list" id="recent-list"></div></div>
+        </div>
+        <div class="card">
+          <h2>1 · Escolha o jogo</h2>
+          <p>Instale o jogo pela Steam e aponte a pasta dele aqui. O scan só lê os arquivos; quando alguma etapa escreve (devolver tradução, gerar instalador), o app avisa antes e faz backup.</p>
+          <button class="btn" id="pick-btn">📂 Escolher pasta do jogo…</button>
+          <button class="btn ghost" id="steam-btn">🎮 Detectar jogos da Steam</button>
+          <p class="status" id="folder-status">Nenhuma pasta escolhida ainda.</p>
+          <select id="steam-select" hidden></select>
+          <p class="drop-hint">💡 Ou arraste a pasta do jogo para esta janela.</p>
+        </div>
+        <div class="card">
+          <h2>2 · Escanear</h2>
+          <button class="btn gold" id="scan-btn" disabled>🔍 Escanear pasta</button> <span class="btn-reason" data-for="scan-btn">libera depois de escolher a pasta do jogo</span>
+          <button class="btn ghost" id="rescan-btn" hidden>🔁 Escanear de novo (comparar com o manifesto)</button>
+          <div class="progress" id="progress-wrap" hidden><i id="progress-bar"></i></div>
+          <p class="status" id="scan-status">Escolha a pasta do jogo para começar.</p>
+          <div id="scan-summary"></div>
+        </div>
+        <div class="card detection-card" id="detection-card" hidden>
+          <h2>🧭 Detecção do motor</h2>
+          <div id="detection-body"></div>
+          <p><button class="btn" id="detection-wrong-btn">Não é isso — ver outros motores</button>
+          <button class="btn gold" id="detection-next-btn">Ir para Textos →</button></p>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-report">
+        <div class="card">
+          <h2>Relatório do último scan</h2>
+          <p class="muted" id="report-empty">Nenhum scan feito ainda. Escaneie um jogo em Jogo e scan.</p>
+          <div id="report-body" hidden>
+            <p>
+              <button class="btn" id="save-html">💾 Salvar HTML</button>
+              <button class="btn" id="save-json">💾 Salvar JSON</button>
+              <button class="btn" id="save-md">💾 Salvar Markdown</button>
+              <button class="btn gold" id="save-all">📁 Salvar todos (pasta)</button>
+            </p>
+            <p class="status" id="save-status"></p>
+            <div id="report-summary"></div>
+            <h3>📁 Arquivos candidatos (ALTA e MÉDIA)</h3>
+            <div style="overflow:auto;max-height:300px">
+            <table><thead><tr><th>Prioridade</th><th>Arquivo</th><th>Tamanho</th><th>Formato</th><th>Strings est.</th><th>Amostras</th></tr></thead>
+            <tbody id="candidates-body"></tbody></table>
+            </div>
+            <h3>⚠ Riscos e bloqueios</h3>
+            <div id="risks-body"></div>
+            <h3>🧰 Ferramentas recomendadas</h3>
+            <div id="tools-body"></div>
+            <h3>📦 O que guardar para quem for traduzir</h3>
+            <div id="tosend-body"></div>
+          </div>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-unreal">
+        <div class="card" id="format-card">
+          <h2>🧭 Formato dos arquivos (legado × Zen)</h2>
+          <p>Antes de pensar em escrever a tradução de volta num jogo Unreal, descubra o formato dos arquivos dele: <b>legado</b> (o .pak clássico, e o que o retoc gera a partir do IoStore) ou <b>Zen</b> (IoStore, o formato original do jogo). A rota de volta muda conforme o formato — a errada quebra o jogo ou faz os menus sumirem.</p>
+          <p class="muted">Este cartão só <b>detecta e recomenda a rota</b>: ele lê os primeiros bytes dos arquivos .uasset da pasta escolhida e diz o que achou. Ele <b>não empacota nada sozinho</b> — empacotar continua sendo feito com as ferramentas externas da rota recomendada (FModel + UnrealReZen), e sempre com um patch de controle antes.</p>
+          <div class="field">
+            <label for="format-folder">Pasta para detectar (a do jogo, ou a pasta extraída dele com os .uasset):</label>
+            <div class="row">
+              <input type="text" id="format-folder" placeholder="Use a pasta do jogo escolhida em Jogo e scan, ou procure outra pasta…">
+              <button class="btn" id="format-pick-folder">📂 Procurar pasta…</button>
+              <button class="btn gold" id="format-detect-btn">🧭 Detectar formato</button>
+            </div>
+          </div>
+          <p class="status" id="format-status">Escolha a pasta do jogo em Jogo e scan (ou procure uma pasta aqui) e clique em "Detectar formato".</p>
+          <div id="format-result"></div>
+        </div>
+        <div class="card">
+          <h2>📥 Extrair os textos do jogo</h2>
+          <p>Depois do scan, esta aba tira os textos de dentro dos arquivos do jogo e gera um <b>CSV</b> (tabela com chave, texto original e coluna de tradução) — o arquivo usado para localizar. Funciona para jogos <b>Unreal Engine</b>, com o extrator <b>UEExtractor</b> (já vem dentro do aplicativo, não precisa baixar nada).</p>
+          <p class="muted">Esta extração só lê os arquivos do jogo e escreve o CSV numa pasta própria do aplicativo — ela não modifica o jogo. Se o CSV anterior já tiver tradução preenchida, uma cópia de segurança datada é guardada antes de gerar o novo.</p>
+          <p class="status" id="extractor-status">Verificando o extrator…</p>
+          <p>
+            <button class="btn gold" id="extract-btn" disabled>📥 Extrair textos</button> <span class="btn-reason" data-for="extract-btn">libera depois do scan de um jogo Unreal, com o extrator presente</span>
+            <button class="btn ghost" id="extract-open-folder" hidden>📂 Abrir pasta do CSV</button>
+          </p>
+          <div class="progress" id="extract-progress-wrap" hidden><i id="extract-progress-bar"></i></div>
+          <p class="status" id="extract-status">Escaneie um jogo Unreal em Jogo e scan para liberar a extração.</p>
+          <div id="extract-result"></div>
+          <div id="extract-help" hidden>
+            <p>
+              <button class="btn" id="extract-open-releases">⬇ Baixar o UEExtractor (página oficial)</button>
+              <button class="btn" id="extract-open-dotnet">⬇ Baixar o .NET 10 (Microsoft)</button>
+            </p>
+            <p class="muted">Baixe o UEExtractor só da página oficial do projeto no GitHub (SolicenTEAM). Depois, coloque o arquivo UEExtractor.exe na pasta do aplicativo e tente de novo.</p>
+          </div>
+        </div>
+        <div class="card" id="dialogues-card">
+          <h2>🎭 Extrair os diálogos (.uasset)</h2>
+          <p>Os diálogos da história quase nunca estão no arquivo .locres — eles vivem dentro dos arquivos de diálogo (.uasset) empacotados no jogo. Esta extração desempacota esses arquivos e tira os textos deles, gerando um <b>CSV de diálogos</b> (mesmo formato do CSV de textos, com uma coluna a mais dizendo de qual arquivo cada fala veio) — o arquivo usado para localizar.</p>
+          <p class="muted">Funciona para jogos <b>Unreal Engine</b>. São 3 passos automáticos: (1) converter os contêineres IoStore (.utoc/.ucas) para .pak legado; (2) desempacotar o .pak; (3) ler os textos dos .uasset. As ferramentas (retoc, repak e UE4TextExtractor) já vêm dentro do aplicativo. A extração cria arquivos intermediários grandes (uma cópia do jogo desempacotado) — veja o aviso de espaço abaixo e apague-os depois com o botão de limpeza.</p>
+          <p class="status" id="dialogues-tools-status">Verificando as ferramentas de diálogo…</p>
+          <p class="muted" id="dialogues-disk-warning" hidden></p>
+          <p>
+            <label for="dialogues-aes-key" class="muted">Chave AES (opcional — só se o jogo for criptografado):</label><br>
+            <input type="password" id="dialogues-aes-key" autocomplete="off" placeholder="Ex.: 0x00000000… (fictício; deixe vazio se o jogo não é criptografado)" style="width:100%;max-width:520px">
+          </p>
+          <p>
+            <button class="btn gold" id="dialogues-btn" disabled>🎭 Extrair diálogos</button> <span class="btn-reason" data-for="dialogues-btn">libera depois do scan de um jogo Unreal, com as ferramentas presentes</span>
+            <button class="btn ghost" id="dialogues-open-folder" hidden>📂 Abrir pasta do CSV</button>
+            <button class="btn ghost" id="dialogues-cleanup" hidden>🧹 Limpar arquivos intermediários</button>
+          </p>
+          <div class="progress" id="dialogues-progress-wrap" hidden><i id="dialogues-progress-bar"></i></div>
+          <p class="status" id="dialogues-status">Escaneie um jogo Unreal em Jogo e scan para liberar a extração de diálogos.</p>
+          <div id="dialogues-result"></div>
+          <div id="dialogues-help" hidden>
+            <p>
+              <button class="btn" id="dialogues-open-retoc">⬇ Baixar o retoc (página oficial)</button>
+              <button class="btn" id="dialogues-open-repak">⬇ Baixar o repak (página oficial)</button>
+              <button class="btn" id="dialogues-open-textextractor">⬇ Baixar o UE4TextExtractor (página oficial)</button>
+            </p>
+            <p class="muted">Baixe cada ferramenta só da página oficial do projeto no GitHub. Depois, coloque o arquivo .exe na pasta do aplicativo (ou na pasta tools, com o nome certo) e tente de novo.</p>
+          </div>
+        </div>
+        <div class="card" id="deepscan-card">
+          <h2>🔍 Varredura profunda (.uasset)</h2>
+          <p>Os diálogos da história podem estar guardados como <b>texto simples</b> dentro dos arquivos .uasset — texto que o extrator de diálogos não lê. Esta varredura lê <b>todos</b> os arquivos .uasset/.uexp/.umap já desempacotados e procura <b>falas</b> (frases longas, com cara de narrativa), gerando um <b>CSV de strings</b> com os arquivos que têm mais falas — o arquivo usado para saber onde o diálogo mora de fato.</p>
+          <p class="muted">Funciona para jogos <b>Unreal Engine</b>. Não precisa de nenhum programa novo: esta etapa só lê, em Node puro (sem .NET, sem .usmap). A varredura usa a pasta desempacotada que a extração de diálogos já criou; se ela não existir, o jogo é desempacotado primeiro (mesmos 2 primeiros passos da extração de diálogos: retoc + repak). As pastas de áudio (WwiseAudio) são puladas — áudio não tem texto para traduzir. A varredura também lista os arquivos de dados soltos (.json/.csv/.xml/.txt) que aparecerem na pasta desempacotada.</p>
+          <p class="status" id="deepscan-tools-status">Verificando a varredura profunda…</p>
+          <p>
+            <button class="btn gold" id="deepscan-btn" disabled>🔍 Varrer os arquivos do jogo</button> <span class="btn-reason" data-for="deepscan-btn">libera depois do scan de um jogo Unreal</span>
+            <button class="btn ghost" id="deepscan-open-folder" hidden>📂 Abrir pasta do CSV</button>
+          </p>
+          <div class="progress" id="deepscan-progress-wrap" hidden><i id="deepscan-progress-bar"></i></div>
+          <p class="status" id="deepscan-status">Escaneie um jogo Unreal em Jogo e scan para liberar a varredura profunda.</p>
+          <div id="deepscan-result"></div>
+        </div>
+        <div class="card" id="translate-card">
+          <h2>💬 Extrair diálogos para traduzir</h2>
+          <p>A varredura profunda achou onde os diálogos moram — aqui o app tira o <b>texto completo de cada fala</b> e gera um <b>CSV de tradução</b> (<code>&lt;jogo&gt;_traducao.csv</code>), com as colunas <code>key, source, Translation, falante, cena, origem, idioma</code> e a coluna <code>Translation</code> vazia, pronta para traduzir. As fontes são as 3 que a varredura achou: <b>CUE_DLG_</b> (um arquivo por fala, com falante e nº da linha no nome), <b>GR_/LT_</b> (grafos de diálogo) e <b>STB_</b> (tabelas de strings: codex, tutorial, créditos, fatos, menus) — mais os DataAssets do plugin de diálogo (DataAssets de diálogo).</p>
+          <p class="muted">Funciona para jogos <b>Unreal Engine</b>. Não precisa de nenhum programa novo: esta etapa só lê, em Node puro (sem .NET, sem .usmap). A extração usa a pasta desempacotada que a extração de diálogos já criou; se ela não existir, o jogo é desempacotado primeiro (mesmos 2 primeiros passos da extração de diálogos: retoc + repak). As pastas de áudio (WwiseAudio) são puladas — áudio não tem texto para traduzir. A mesma fala pode aparecer em mais de uma fonte (no grafo e no arquivo CUE correspondente): ela vira <b>uma só linha</b> no CSV, com todas as origens registradas — nenhuma fala se perde. Cada fala é marcada <b>en</b> ou <b>fr</b> (falas em pastas marcadas como rascunho francês são tratadas como francês); na dúvida, marca en e avisa no resumo.</p>
+          <p class="status" id="translate-tools-status">Verificando a extração para tradução…</p>
+          <p>
+            <button class="btn gold" id="translate-btn" disabled>💬 Extrair os diálogos</button> <span class="btn-reason" data-for="translate-btn">libera depois do scan de um jogo Unreal</span>
+            <button class="btn ghost" id="translate-open-folder" hidden>📂 Abrir pasta do CSV</button>
+          </p>
+          <div class="progress" id="translate-progress-wrap" hidden><i id="translate-progress-bar"></i></div>
+          <p class="status" id="translate-status">Escaneie um jogo Unreal em Jogo e scan para liberar a extração para tradução.</p>
+          <div id="translate-result"></div>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-unity">
+        <div class="card">
+          <h2>🎮 Unity — textos em arquivos abertos</h2>
+          <p>Os jogos Unity guardam parte dos textos em arquivos abertos — JSON e outros formatos na pasta StreamingAssets, por exemplo — e parte dentro dos arquivos .assets. Esta aba extrai e devolve os textos dos arquivos abertos, sem nenhuma ferramenta externa.</p>
+          <p class="status" id="unity-status">Escaneie um jogo em Jogo e scan para ver os arquivos de texto dele.</p>
+          <p>
+            <button class="btn" id="unity-detect-btn">🔍 Detectar arquivos de texto</button>
+            <button class="btn gold" id="unity-extract-btn" disabled>📥 Extrair textos para CSV</button> <span class="btn-reason" data-for="unity-extract-btn">libera depois de detectar arquivos de texto</span>
+            <button class="btn" id="unity-apply-btn" disabled>↩️ Devolver tradução ao jogo</button> <span class="btn-reason" data-for="unity-apply-btn">libera depois de extrair o CSV</span>
+            <button class="btn ghost" id="unity-open-folder">📂 Abrir pasta do CSV</button>
+          </p>
+          <div class="progress" id="unity-progress-wrap" hidden><i id="unity-progress-bar"></i></div>
+          <div id="unity-locations"></div>
+          <div id="unity-result"></div>
+          <p class="muted">Limitação honesta: o write-back direto em arquivos .assets ainda não é suportado — os textos de dentro dos .assets precisam do UnityPy ou do AssetStudio (veja a Configuração). O que esta aba faz é extrair e devolver os textos que já estão em arquivos abertos.</p>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-godot">
+        <div class="card">
+          <h2>🤖 Godot — textos em arquivos abertos</h2>
+          <p>Os jogos Godot guardam os textos dentro do pacote .pck, mas também em arquivos soltos — .csv, .po, cenas .tscn/.tres e .txt. Esta aba extrai e devolve os textos dos arquivos soltos, sem nenhuma ferramenta externa.</p>
+          <p class="status" id="godot-status">Escaneie um jogo em Jogo e scan para ver os arquivos de texto dele.</p>
+          <p>
+            <button class="btn" id="godot-detect-btn">🔍 Detectar arquivos de texto</button>
+            <button class="btn gold" id="godot-extract-btn" disabled>📥 Extrair textos para CSV</button> <span class="btn-reason" data-for="godot-extract-btn">libera depois de detectar arquivos de texto</span>
+            <button class="btn" id="godot-apply-btn" disabled>↩️ Devolver tradução ao jogo</button> <span class="btn-reason" data-for="godot-apply-btn">libera depois de extrair o CSV</span>
+            <button class="btn ghost" id="godot-open-folder">📂 Abrir pasta do CSV</button>
+          </p>
+          <div class="progress" id="godot-progress-wrap" hidden><i id="godot-progress-bar"></i></div>
+          <div id="godot-locations"></div>
+          <div id="godot-result"></div>
+          <p class="muted">Limitação honesta: os textos dentro do .pck precisam do GDRE Tools para extrair (veja a Configuração) — por enquanto esta aba só extrai e devolve os arquivos de texto soltos.</p>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-renpy">
+        <div class="card">
+          <h2>💬 Ren'Py — textos em arquivos abertos</h2>
+          <p>Os jogos Ren'Py guardam os diálogos em scripts .rpy (texto claro) e em arquivos .rpyc (compilados) e .rpa (pacotes). Esta aba extrai e devolve os textos dos arquivos .rpy, sem nenhuma ferramenta externa.</p>
+          <p class="status" id="renpy-status">Escaneie um jogo em Jogo e scan para ver os arquivos de texto dele.</p>
+          <p>
+            <button class="btn" id="renpy-detect-btn">🔍 Detectar arquivos de texto</button>
+            <button class="btn gold" id="renpy-extract-btn" disabled>📥 Extrair textos para CSV</button> <span class="btn-reason" data-for="renpy-extract-btn">libera depois de detectar arquivos de texto</span>
+            <button class="btn" id="renpy-apply-btn" disabled>↩️ Devolver tradução ao jogo</button> <span class="btn-reason" data-for="renpy-apply-btn">libera depois de extrair o CSV</span>
+            <button class="btn ghost" id="renpy-open-folder">📂 Abrir pasta do CSV</button>
+          </p>
+          <div class="progress" id="renpy-progress-wrap" hidden><i id="renpy-progress-bar"></i></div>
+          <div id="renpy-locations"></div>
+          <div id="renpy-result"></div>
+          <p class="muted">Os scripts .rpy funcionam direto (extrair + devolver). Os arquivos .rpyc (compilados) precisam do unrpyc e os .rpa do unrpa ou do UnRen (veja a Configuração).</p>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-rpgmaker">
+        <div class="card">
+          <h2>🗡️ RPG Maker — textos em arquivos abertos</h2>
+          <p>Os jogos RPG Maker MV/MZ guardam os textos principais em arquivos JSON na pasta data (ou www/data): diálogos, itens, mapas e nomes. Esta aba extrai e devolve esses JSON, sem nenhuma ferramenta externa.</p>
+          <p class="status" id="rpgmaker-status">Escaneie um jogo em Jogo e scan para ver os arquivos de texto dele.</p>
+          <p>
+            <button class="btn" id="rpgmaker-detect-btn">🔍 Detectar arquivos de texto</button>
+            <button class="btn gold" id="rpgmaker-extract-btn" disabled>📥 Extrair textos para CSV</button> <span class="btn-reason" data-for="rpgmaker-extract-btn">libera depois de detectar arquivos de texto</span>
+            <button class="btn" id="rpgmaker-apply-btn" disabled>↩️ Devolver tradução ao jogo</button> <span class="btn-reason" data-for="rpgmaker-apply-btn">libera depois de extrair o CSV</span>
+            <button class="btn ghost" id="rpgmaker-open-folder">📂 Abrir pasta do CSV</button>
+          </p>
+          <div class="progress" id="rpgmaker-progress-wrap" hidden><i id="rpgmaker-progress-bar"></i></div>
+          <div id="rpgmaker-locations"></div>
+          <div id="rpgmaker-result"></div>
+          <p class="muted">Os JSON de MV/MZ funcionam direto: extrair + devolver, com backup .bak antes de escrever em cada arquivo.</p>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-texto">
+        <div class="card">
+          <h2>📝 Texto — qualquer arquivo solto</h2>
+          <p>Arquivos de texto soltos nos formatos suportados — CSV, JSON, XML, PO, .txt, .ini/.int — mesmo sem engine detectada. Esta aba extrai e devolve esses textos, sem nenhuma ferramenta externa.</p>
+          <p class="status" id="texto-status">Escaneie um jogo em Jogo e scan para ver os arquivos de texto dele.</p>
+          <p>
+            <button class="btn" id="texto-detect-btn">🔍 Detectar arquivos de texto</button>
+            <button class="btn gold" id="texto-extract-btn" disabled>📥 Extrair textos para CSV</button> <span class="btn-reason" data-for="texto-extract-btn">libera depois de detectar arquivos de texto</span>
+            <button class="btn" id="texto-apply-btn" disabled>↩️ Devolver tradução ao jogo</button> <span class="btn-reason" data-for="texto-apply-btn">libera depois de extrair o CSV</span>
+            <button class="btn ghost" id="texto-open-folder">📂 Abrir pasta do CSV</button>
+          </p>
+          <div class="progress" id="texto-progress-wrap" hidden><i id="texto-progress-bar"></i></div>
+          <div id="texto-locations"></div>
+          <div id="texto-result"></div>
+          <p class="muted">Vale para qualquer CSV/JSON/XML/PO/.txt solto. Se o jogo usa uma engine que o scanner não detectou, os textos soltos dele aparecem aqui do mesmo jeito.</p>
+        </div>
+      </section>
+<section class="tab-panel" id="panel-projeto">
+        <div class="card">
+          <h2>🧾 Projeto de tradução</h2>
+          <p>O caminho de ida e volta num lugar só, na ordem do fluxo: <b>1</b> o jogo atualizou? Compare o CSV antigo traduzido com o novo e reaproveite o que não mudou. <b>2</b> Traduziu? Cheque placeholders, glossário e restos antes de empacotar. <b>3</b> Está limpo? Valide a pasta do patch e gere a pasta pronta com instalador de um clique (backup antes, desinstalador junto).</p>
+          <p class="muted">Nada aqui apaga seu trabalho em silêncio: se um arquivo de saída já tiver tradução preenchida, uma cópia de segurança datada é guardada antes e o app avisa onde ela ficou.</p>
+        </div>
+        <div class="card" id="compare-card">
+          <h2>1 · Comparar versões</h2>
+          <p>O jogo atualizou (ou você reextraiu)? Escolha o <b>CSV antigo já traduzido</b> e o <b>CSV novo recém-extraído</b>: o app gera um <b>CSV de trabalho</b> com as linhas novas e mudadas para traduzir, preservando a tradução das linhas que não mudaram — e conta o que é novo, mudado, igual e removido.</p>
+          <div class="field">
+            <label for="compare-old">CSV antigo (já traduzido):</label>
+            <div class="row"><input type="text" id="compare-old" placeholder="Ex.: MeuJogo_traducao.csv (o traduzido)"><button class="btn" id="compare-pick-old">📂 Procurar CSV…</button></div>
+          </div>
+          <div class="field">
+            <label for="compare-new">CSV novo (recém-extraído da versão atual do jogo):</label>
+            <div class="row"><input type="text" id="compare-new" placeholder="Ex.: MeuJogo_traducao.csv (o novo, de outra pasta)"><button class="btn" id="compare-pick-new">📂 Procurar CSV…</button></div>
+          </div>
+          <div class="field">
+            <label for="compare-out">CSV de trabalho (saída — pode deixar vazio: o app gera na pasta de extrações):</label>
+            <div class="row"><input type="text" id="compare-out" placeholder="Vazio = gerar automaticamente na pasta de extrações"><button class="btn" id="compare-pick-out">💾 Escolher saída…</button></div>
+          </div>
+          <p><button class="btn gold" id="compare-run">🧾 Comparar e gerar CSV de trabalho</button>
+          <button class="btn ghost" id="compare-open-out" hidden>📂 Abrir pasta do CSV de trabalho</button></p>
+          <p class="status" id="compare-status">Escolha o CSV antigo traduzido e o CSV novo para começar.</p>
+          <div id="compare-result"></div>
+        </div>
+        <div class="card" id="glossary-card">
+          <h2>2 · Checar tradução</h2>
+          <p>Antes de empacotar, confira o CSV traduzido: placeholders divergentes, linhas vazias, chaves duplicadas, resto provável em inglês e — se você escolher um <b>glossário</b> (markdown com tabelas <code>Original | PT-BR</code> ou CSV) — termo travado que sumiu da tradução e termo "não traduzir" que foi alterado. O relatório vem por tipo e contagem, com amostras.</p>
+          <div class="field">
+            <label for="glossary-csv">CSV de tradução para checar:</label>
+            <div class="row"><input type="text" id="glossary-csv" placeholder="Ex.: MeuJogo_traducao.csv"><button class="btn" id="glossary-pick-csv">📂 Procurar CSV…</button></div>
+          </div>
+          <div class="field">
+            <label for="glossary-file">Glossário (opcional — .md ou .csv):</label>
+            <div class="row"><input type="text" id="glossary-file" placeholder="Vazio = checar sem glossário"><button class="btn" id="glossary-pick-file">📂 Procurar glossário…</button></div>
+          </div>
+          <p><button class="btn gold" id="glossary-run">🔎 Checar tradução</button></p>
+          <p class="status" id="glossary-status">Escolha o CSV traduzido para começar (o glossário é opcional).</p>
+          <div id="glossary-result"></div>
+        </div>
+        <div class="card" id="patchkit-card">
+          <h2>3 · Gerar instalador</h2>
+          <p>Com a tradução checada, valide a <b>pasta do patch</b> (os arquivos que vão para dentro do jogo, já na estrutura certa) e gere a <b>pasta pronta</b>: <code>INSTALAR.bat</code> (mescla sem apagar, backup datado antes, log em arquivo e verificação do que foi copiado), <code>DESINSTALAR.bat</code> (restaura o backup) e <code>LEIA-ME.txt</code> com os créditos.</p>
+          <div class="field">
+            <label for="patch-folder">Pasta do patch (arquivos traduzidos, na estrutura do jogo):</label>
+            <div class="row"><input type="text" id="patch-folder" placeholder="Ex.: …\patch-meujogo-ptbr"><button class="btn" id="patch-pick-folder">📂 Procurar pasta…</button></div>
+          </div>
+          <div class="field">
+            <label for="patch-csv">CSV de tradução (opcional — para validar junto com o pacote):</label>
+            <div class="row"><input type="text" id="patch-csv" placeholder="Vazio = validar só a pasta do patch"><button class="btn" id="patch-pick-csv">📂 Procurar CSV…</button></div>
+          </div>
+          <div class="field">
+            <label for="patch-game">Pasta do jogo (destino da instalação):</label>
+            <div class="row"><input type="text" id="patch-game" placeholder="Use a pasta do jogo escolhida em Jogo e scan, ou procure outra…"><button class="btn" id="patch-pick-game">📂 Procurar pasta…</button></div>
+          </div>
+          <div class="field">
+            <label for="patch-out">Pasta de saída (onde a pasta pronta do instalador vai ser gerada):</label>
+            <div class="row"><input type="text" id="patch-out" placeholder="Ex.: …\MeuJogo-PTBR-instalador"><button class="btn" id="patch-pick-out">📂 Procurar pasta…</button></div>
+          </div>
+          <div class="field">
+            <label for="patch-game-name">Nome do jogo (para o LEIA-ME):</label>
+            <div class="row"><input type="text" id="patch-game-name" placeholder="Ex.: A Ponte de Vidro (jogo fictício)"></div>
+          </div>
+          <div class="field">
+            <label for="patch-translator">Crédito — tradução:</label>
+            <div class="row"><input type="text" id="patch-translator" placeholder="Quem traduziu (o crédito fica no LEIA-ME)"></div>
+          </div>
+          <div class="field">
+            <label for="patch-reviewer">Crédito — revisão (opcional):</label>
+            <div class="row"><input type="text" id="patch-reviewer" placeholder="Quem revisou, se houve revisão"></div>
+          </div>
+          <p>
+            <button class="btn" id="patch-validate">✅ Validar pacote</button>
+            <button class="btn gold" id="patch-generate">📦 Gerar instalador</button>
+            <button class="btn ghost" id="patch-open-out" hidden>📂 Abrir pasta gerada</button>
+          </p>
+          <p class="status" id="patch-status">Escolha a pasta do patch para validar; para gerar, escolha também a pasta do jogo e a de saída.</p>
+          <div id="patch-result"></div>
+          <p class="muted">Honestidade: o instalador gerado é um .bat para Windows — teste-o numa cópia do jogo antes de enviar para alguém. Atualização do jogo pela Steam pode sobrescrever a tradução: o LEIA-ME avisa, e basta rodar o INSTALAR de novo.</p>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-config">
+        <div class="card">
+          <h2>🎨 Aparência e sobre</h2>
+          <div class="badges">
+            <span class="badge">v4.1.0</span>
+            <span class="badge">Em evolução — ainda não final</span>
+            <span class="badge">Extrai, compara, checa e devolve com backup</span>
+            <span class="badge">Unreal · Unity · Godot · Ren'Py · RPG Maker · Texto genérico — e o que entrar</span>
+          </div>
+          <p class="muted">Projeto em evolução: ainda não é uma versão final e pode receber atualizações que mudem telas, formatos e comportamentos.</p>
+          <p class="muted">Scanner de Localização para Tradutores de Jogos: descobre onde estão os textos, extrai para CSV, compara versões, checa a tradução e gera o instalador — para os jogos e formatos suportados que o Passerelle souber ler, com a confiança declarada.</p>
+          <div class="wp-controls">
+            <span class="wp-status">Papel de parede:</span>
+            <button class="wp-btn" data-wp="padrao" aria-pressed="true">🔴 Vermelho</button>
+            <button class="wp-btn" data-wp="violeta" aria-pressed="false">🌙 Noite violeta</button>
+            <button class="wp-btn" data-wp="papel" aria-pressed="false">📐 Papel</button>
+            <button class="wp-btn" id="wp-custom" aria-pressed="false">🖼️ Minha imagem…</button>
+            <input type="file" id="wp-input" accept="image/*" hidden>
+            <span class="wp-status" id="wp-status"></span>
+          </div>
+        </div>
+        <div class="card">
+          <h2>⚙️ Configuração e ferramentas externas</h2>
+          <p>As ferramentas que o Passerelle usa para ler e desempacotar os arquivos dos jogos — algumas já vêm dentro do aplicativo, outras são programas externos que você instala. O aplicativo nunca embute ferramenta GPL-3.0 nem baixa binário GPL sozinho: essas só entram por download manual na página oficial.</p>
+          <p>
+            <label for="steam-path" class="muted">Pasta da Steam (opcional — dica para o botão "Detectar jogos da Steam"):</label><br>
+            <input type="text" id="steam-path" placeholder="ex.: C:\Program Files (x86)\Steam" style="width:100%;max-width:520px">
+            <button class="btn" id="steam-path-pick">📂 Procurar pasta da Steam…</button>
+            <button class="btn" id="steam-path-save">💾 Salvar pasta da Steam</button>
+          </p>
+          <p>
+            <button class="btn ghost" id="tools-open-folder">📂 Abrir pasta tools</button>
+            <button class="btn" id="tools-refresh">🔁 Atualizar lista</button>
+          </p>
+          <p class="status" id="tools-status">Carregando as ferramentas…</p>
+          <div class="progress" id="tools-progress-wrap" hidden><i id="tools-progress-bar"></i></div>
+          <div id="tools-body"></div>
+          <p class="muted">O download baixa sempre da release oficial no GitHub e confere o SHA-256 quando publicado. Ferramenta GPL ou sem licença confirmada nunca é baixada sozinha pelo app — só pelo link oficial, manualmente. A remoção apaga só a pasta da ferramenta (tools/&lt;nome&gt;/). Versão que o app não conseguiu verificar aparece como "não verificada" — nunca como se fosse a instalada.</p>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-guide">
+        <div class="card">
+          <h2>Como funciona</h2>
+          <p><b>Status:</b> Projeto em evolução: ainda não é uma versão final e pode receber atualizações que mudem telas, formatos e comportamentos.</p>
+          <p>Ferramenta de localização para uso na sua própria cópia legítima do jogo. O Passerelle não baixa, não distribui e não desbloqueia jogos, não contorna DRM nem proteção de cópia e não fornece chaves. Nomes de jogos, engines e empresas citados pertencem aos seus donos; este projeto não é afiliado nem endossado por eles. Não distribua arquivos ou textos extraídos de jogos comerciais.</p>
+          <p><b>1.</b> Você compra e instala o jogo na Steam. <b>2.</b> Escolhe a pasta dele aqui e clica em Escanear. <b>3.</b> O Passerelle detecta a engine, inventaria os arquivos e classifica onde estão os textos. <b>4.</b> Você extrai os textos para CSV em Textos (Unreal, Unity, Godot, Ren'Py, RPG Maker ou Texto) e traduz a coluna <code>Translation</code> — ou guarde o CSV para quem for traduzir. <b>5.</b> Na aba <b>Projeto</b> você compara versões quando o jogo atualiza, checa a tradução contra o glossário e gera o instalador de um clique. <b>6.</b> Texto aberto volta ao jogo pelo botão "Devolver tradução" da tela do motor, sempre com backup .bak antes.</p>
+          <h3>Prioridades</h3>
+          <p><span class="alta">ALTA</span> — texto traduzível direto: arquivos de localização (.locres, .po), scripts (.rpy), JSON de diálogo. <span class="media">MÉDIA</span> — contêineres com texto dentro: pacotes de assets (.assets, .pak, .rpa) que precisam de extração. <span class="alta">ALTA</span> também para o .pck Godot com GDPC válido — o texto mora nele e o índice já é lido sem extrair. <span class="baixa">BAIXA</span> — o resto (executáveis, imagens, sons): só o tamanho é listado.</p>
+          <h3>Engines detectadas</h3>
+          <p><b>Unity</b> (pasta <i>_Data</i> + Assembly-CSharp.dll ou GameAssembly.dll) · <b>Unreal</b> (Content/Paks/*.pak ou .utoc/.ucas) · <b>Godot</b> (.pck) · <b>Ren'Py</b> (game/ com .rpy/.rpyc/.rpa) · <b>RPG Maker</b> (data/*.json) · <b>neoSphere</b> (game.json).</p>
+          <h3>Bloqueios clássicos de PT-BR</h3>
+          <p>Texto embutido em imagem (precisa redesenhar a textura), fonte sem acentos (ã, ç, é, ê, í, ó, ô, õ, ú) e pacotes .pak com criptografia AES (precisa da chave). O relatório sinaliza os três logo de cara.</p>
+          <h3>Extração de textos (tela do Unreal)</h3>
+          <p>Para jogos <b>Unreal Engine</b>, o botão "Extrair textos" gera um CSV com os textos acessíveis nos arquivos .locres, nas tabelas de dados e nas tabelas de strings. O extrator usado é o <b>UEExtractor v1.0.8.8</b> (SolicenTEAM, licença MIT), que já vem dentro do aplicativo. Ele precisa do <b>.NET 10</b> instalado no Windows — se faltar, o app avisa e indica o download oficial da Microsoft. Jogos Unreal 5 com IoStore às vezes pedem um arquivo <b>.usmap</b> (o mapa de assets do jogo); se o extrator pedir, gere o .usmap a partir da sua própria instalação com uma ferramenta de mapeamento, ou use um arquivo que o desenvolvedor publique para esse fim, e coloque-o na pasta principal do jogo.</p>
+          <h3>Extração de diálogos (tela do Unreal, 🎭)</h3>
+          <p>Os diálogos da história vivem nos arquivos <b>.uasset</b> de diálogo, dentro dos contêineres do jogo — por isso o CSV de textos (.locres) só traz a interface. O botão "Extrair diálogos" executa três passos em sequência: converte os contêineres IoStore (.utoc/.ucas) para .pak legado com o <b>retoc v0.1.5</b>, desempacota o .pak com o <b>repak v0.2.3</b> e lê os textos dos .uasset com o <b>UE4TextExtractor 0.25</b> (as três ferramentas já vêm dentro do aplicativo). O resultado é um CSV de diálogos no mesmo formato do CSV de textos, com uma coluna a mais ("origem") dizendo de qual arquivo cada fala veio. As pastas de áudio (<b>WwiseAudio</b>) são puladas automaticamente — áudio não tem texto para traduzir — e a leitura é feita uma pasta de conteúdo por vez: se uma pasta falhar, a extração continua nas outras e avisa quais foram puladas. Atenção: a extração cria intermediários grandes (o .pak legado + a pasta desempacotada, juntos ~2× o tamanho do jogo) — o app avisa se faltar espaço e tem um botão para apagar os intermediários depois. Se o jogo for criptografado (AES), o Passerelle não obtém nem distribui chaves: cole apenas uma chave da sua própria cópia, obtida por meios legítimos (por exemplo, fornecida pelo desenvolvedor para modding); sem ela, esta etapa não continua.</p>
+          <h3>Varredura profunda (tela do Unreal, 🔍)</h3>
+          <p>Se o CSV de diálogos vier quase vazio (só interface), os diálogos podem estar guardados como <b>texto simples</b> dentro dos .uasset — texto que o extrator de diálogos não lê. O botão "Varrer os arquivos do jogo" lê todos os .uasset/.uexp/.umap desempacotados e procura <b>falas</b> (frases longas, com cara de narrativa), gerando um <b>CSV de strings</b> com os arquivos que têm mais falas. Ela usa a pasta desempacotada que a extração de diálogos já criou (ou desempacota o jogo primeiro, se preciso) e também lista os arquivos de dados soltos (.json/.csv/.xml/.txt) — se o diálogo estiver fora dos .uasset, é ali que ele aparece. Esta etapa só lê, sem nenhum programa novo.</p>
+          <h3>Extrair diálogos para traduzir (tela do Unreal, 💬)</h3>
+          <p>Depois que a varredura achou onde os diálogos moram, o botão "Extrair os diálogos" tira o <b>texto completo de cada fala</b> e gera o <b>CSV de tradução</b> (<code>&lt;jogo&gt;_traducao.csv</code>), com as colunas <code>key, source, Translation, falante, cena, origem, idioma</code> e a coluna <code>Translation</code> vazia, pronta para traduzir. As fontes são <b>CUE_DLG_</b> (um arquivo por fala, com falante e nº da linha no nome do arquivo), <b>GR_/LT_</b> (grafos de diálogo, com o prefixo de falante separado do texto), <b>STB_</b> (tabelas de strings: codex, tutorial, créditos, fatos, menus) e os <b>DataAssets</b> do plugin de diálogo. A mesma fala em mais de uma fonte vira uma só linha (origem canônica: o CUE_DLG_; as demais origens ficam registradas no campo <code>origem</code>). Cada fala é marcada <b>en</b> ou <b>fr</b> — falas em pastas marcadas como rascunho francês são tratadas como francês. Esta etapa só lê, sem nenhum programa novo — e é só extração: a escrita de volta nos .uasset segue a rota do cartão "Formato dos arquivos (legado × Zen)" da tela do Unreal, com as ferramentas externas da rota recomendada; o app ainda não empacota IoStore sozinho.</p>
+          <h3>Telas por motor</h3>
+          <p>Cada motor tem a sua tela — <b>Unreal</b>, <b>Unity</b>, <b>Godot</b>, <b>Ren'Py</b> e <b>RPG Maker</b> — mais a aba <b>Texto</b> para arquivos soltos nos formatos suportados. Todas seguem o mesmo padrão: "Detectar arquivos de texto" lista onde o texto provavelmente mora e os arquivos de texto aberto encontrados; "Extrair textos para CSV" gera o <code>&lt;jogo&gt;_texto.csv</code>; "Devolver tradução ao jogo" escreve as traduções de volta nos arquivos originais (com backup .bak antes); "Abrir pasta do CSV" sempre funciona, mesmo sem CSV gerado. A linha de status de cada aba diz qual engine o scan detectou e se ela combina com a tela.</p>
+          <h3>Texto genérico (CSV/JSON/XML/PO)</h3>
+          <p>Nem todo jogo guarda os textos em binário. Muitos guardam em arquivos legíveis — JSON, CSV, XML, PO, scripts Ren'Py (.rpy), cenas Godot (.tscn/.tres), .txt e .ini/.int — e esses textos podem ser extraídos e devolvidos sem nenhuma ferramenta externa, só com o aplicativo. O CSV gerado é o mesmo formato dos outros CSVs (key, source, Translation, falante, cena, origem, idioma), com a coluna Translation vazia, pronta para traduzir. Strings que parecem código, caminho, hash ou GUID são ignoradas na extração.</p>
+          <h3>Configuração e ferramentas</h3>
+          <p>A aba <b>Configuração</b> (⚙️) lista as ferramentas externas que o Passerelle sabe usar (retoc, repak, UE4TextExtractor, UEExtractor, FModel, UnrealReZen, AssetStudio, UnityPy, GDRE Tools, UnRen, unrpyc, unrpa e IoStorePackager), com para que serve cada uma, família, licença, versão instalada verificada (ou "não verificada"/"faltando") e caminho. Por ferramenta: "Baixar da release oficial" (só para as de licença permissiva confirmada — as GPL-3.0, como o FModel e o unrpa, e as sem licença confirmada NÃO têm download automático: baixe manualmente no link oficial), "Instalar de um ZIP local" e "Remover". A pasta da Steam pode ser informada ali (dica para o botão "Detectar jogos da Steam") e o botão "Abrir pasta tools" mostra onde as ferramentas ficam (tools/ na pasta do aplicativo). O download baixa sempre da release oficial no GitHub e confere o SHA-256 quando publicado.</p>
+<h3>Projeto (aba 🧾): comparar, checar, gerar instalador</h3>
+          <p>A aba <b>Projeto</b> junta o caminho de volta em três cartões, na ordem do fluxo. <b>1 · Comparar versões:</b> CSV antigo traduzido × CSV novo recém-extraído → CSV de trabalho com o que é novo/mudado para traduzir e a tradução preservada no que não mudou (contagens de novo, mudado, igual e removido). É o fluxo quando o jogo atualiza — em vez de reextrair por cima e perder a tradução. <b>2 · Checar tradução:</b> relatório por tipo e contagem, com amostras — placeholder divergente, linha vazia, chave duplicada, resto provável em inglês e, com glossário, termo travado ausente e termo "não traduzir" alterado. <b>3 · Gerar instalador:</b> valida a pasta do patch e gera a pasta pronta com INSTALAR/DESINSTALAR/LEIA-ME (créditos de tradução e revisão no LEIA-ME).</p>
+          <h3>Comparador de versões</h3>
+          <p>A comparação é por <b>chave</b>: mesma chave e mesmo texto original = igual (a tradução antiga é preservada); mesma chave e texto original diferente = mudado (volta para traduzir, com a tradução antiga de referência); chave só no novo = novo; chave só no antigo = removido (listado nas amostras, fora do CSV de trabalho). Se o CSV de trabalho já existir com tradução preenchida, uma cópia de segurança datada é guardada antes de sobrescrever.</p>
+          <h3>Glossário e checagens</h3>
+          <p>Glossário antes de traduzir: nomes, lugares, itens e termos recorrentes com a forma PT-BR travada — e o que <b>não</b> se traduz (IDs, placeholders, debug). O glossário pode ser markdown com tabelas <code>Original | PT-BR</code> (o formato usado num jogo comercial) ou CSV. A checagem confere, linha a linha: placeholder que sumiu ou mudou, <code>Translation</code> vazia, chave duplicada, tradução igual ao original (resto provável), termo travado ausente na tradução e termo "não traduzir" alterado. Corrija no CSV e rode de novo até limpar.</p>
+          <h3>Legado × Zen e as rotas de volta (Unreal)</h3>
+          <p>Arquivo <b>legado</b> começa com a tag clássica do .pak; arquivo <b>Zen</b> é o formato IoStore que o jogo usa de verdade. O cartão "Formato dos arquivos (legado × Zen)", na tela do Unreal, detecta o formato dos .uasset da pasta e recomenda a rota. As lições que valem ouro: a conversão do retoc para Zen (<code>to-zen</code>) já quebrou StringTables (menu com texto faltando) — nunca confie nela sem um <b>patch de controle</b> com os arquivos originais; o empacotador espera arquivos Zen, não legados; a rota recomendada é extrair os arquivos Zen <b>originais</b> com o FModel, aplicar a tradução neles e empacotar com o UnrealReZen. O app detecta e recomenda — ele <b>não</b> empacota IoStore sozinho, e a escrita de volta em .locres ainda não é automatizada.</p>
+          <h3>Instalador de um clique</h3>
+          <p>A pasta pronta gerada no cartão 3 da Projeto traz <code>INSTALAR.bat</code> (mescla os arquivos do patch na pasta do jogo sem apagar nada, com backup datado antes, log em arquivo e verificação do que foi copiado — "pronto" só com prova), <code>DESINSTALAR.bat</code> (restaura o backup) e <code>LEIA-ME.txt</code> (créditos, como instalar/desinstalar e o aviso de que atualização do jogo pode sobrescrever a tradução). Antes de enviar para alguém, teste o INSTALAR numa cópia do jogo.</p>
+          <h3>Confiança: backup e sucesso com prova</h3>
+          <p>Reextrair nunca apaga um CSV já traduzido em silêncio: uma cópia datada de segurança é guardada antes e o app avisa onde ela ficou. Extração só é sucesso com arquivo de saída novo de verdade; devolução que aplica 0 linhas é aviso, não sucesso; linha cujo texto atual divergiu do CSV é pulada e reportada, nunca aplicada na linha errada; e caminho de origem escapando da pasta do jogo é recusado.</p>
+          <h3>Navegação e atalhos</h3>
+          <p>O trilho da esquerda segue o fluxo: <b>Jogo e scan → Relatório → Textos → Projeto</b>. Depois do scan, o motor detectado aparece em <b>Este jogo</b>, em dourado; os outros motores ficam recolhidos em <b>Outros motores</b> (nunca somem). A faixa do topo mostra o jogo, o motor e as 5 etapas — clicar numa etapa só navega, nunca prende. Atalhos: <b>Ctrl+1</b> Jogo e scan, <b>Ctrl+2</b> Relatório, <b>Ctrl+3</b> Textos, <b>Ctrl+4</b> Projeto; <b>↑/↓</b> anda pelo trilho. Dá para arrastar a pasta do jogo para a janela. Papel de parede e versão moram em <b>Configuração</b>.</p>
+          <h3>Manifesto</h3>
+          <p>A cada scan o app grava o SHA-256 de cada arquivo. No próximo scan ele compara e avisa o que o jogo atualizou — igual ao fluxo do Tradutor do Alabaster Dawn.</p>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-manifest">
+        <div class="card">
+          <h2>Manifestos guardados</h2>
+          <p class="muted">Um manifesto por jogo escaneado. No próximo scan da mesma pasta, o app compara os hashes e mostra o que mudou.</p>
+          <button class="btn" id="manifest-refresh">🔁 Atualizar lista</button>
+          <div id="manifest-body"><p class="status">Carregando…</p></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  </div>
+  <footer>Passerelle — Scanner de Localização para Tradutores de Jogos v4.1.0 · por PolinRatdev · projeto em evolução, ainda não final · extrai textos, devolve tradução com backup e baixa ferramentas das releases oficiais · sem telemetria</footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

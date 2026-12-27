@@ -1,0 +1,88 @@
+name: "🐞 Bug"
+description: Algo quebrou, detectou errado ou se comportou diferente do declarado.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por reportar. Antes de enviar, confira:
+
+        - **Não anexe arquivos de jogo** (`.pak`, `.ucas`, `.uasset`, `.locres`…), **CSVs com textos de jogo**, **chaves** nem **dados pessoais** (caminhos com seu nome de usuário podem ser apagados do texto).
+        - O **relatório do scan** (aba Relatório → salvar HTML/JSON/Markdown) já diz quase tudo sem expor nada disso — anexar o JSON ajuda muito.
+        - Se o Windows bloqueou o instalador (SmartScreen), isso é esperado sem assinatura paga: veja a seção de instalação do README antes de abrir a issue.
+  - type: input
+    id: versao-scanner
+    attributes:
+      label: Versão do Scanner
+      description: Aparece no rodapé/badge do aplicativo (ex.: v4.0.4). Instalador ou ZIP portátil?
+      placeholder: "v4.0.4, instalador"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows
+      description: Versão do Windows (10/11) e, se souber, a build.
+      placeholder: "Windows 11 23H2"
+    validations:
+      required: true
+  - type: input
+    id: jogo
+    attributes:
+      label: Jogo
+      description: Nome do jogo, loja (Steam/outra) e versão/build do jogo, se souber. Só o nome — nenhum arquivo.
+      placeholder: "Nome do jogo (Steam)"
+    validations:
+      required: true
+  - type: dropdown
+    id: etapa
+    attributes:
+      label: Em qual etapa aconteceu?
+      options:
+        - Instalação / primeira abertura
+        - Detectar jogos da Steam
+        - Escanear / relatório (motor, línguas, esforço)
+        - Extrair textos (Unreal .locres)
+        - Extrair diálogos / varredura profunda (Unreal)
+        - Extrair ou devolver texto aberto (Unity/Godot/Ren'Py/RPG Maker/Texto)
+        - Projeto (comparar versões / checar tradução / gerar instalador)
+        - INSTALAR.bat ou DESINSTALAR.bat gerado
+        - Configuração / download de ferramenta externa
+        - Outra
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que você esperava que acontecesse?
+    validations:
+      required: true
+  - type: textarea
+    id: aconteceu
+    attributes:
+      label: O que aconteceu de verdade?
+      description: Mensagem de erro exata, se houver (o cartão de erro tem "Copiar detalhes"). Print da tela do Scanner ajuda — sem mostrar arquivos do jogo.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos para reproduzir
+      description: Um passo por linha, do abrir o app até o erro.
+      placeholder: |
+        1. Abri o Scanner
+        2. Escolhi a pasta do jogo X
+        3. Cliquei em Escanear pasta
+        4. …
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmacoes
+    attributes:
+      label: Confirmações
+      options:
+        - label: Não anexei nenhum arquivo de jogo, CSV com texto de jogo, chave ou dado pessoal.
+          required: true
+        - label: O jogo é uma cópia que eu possuo e está instalado normalmente.
+          required: true

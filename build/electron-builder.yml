@@ -1,0 +1,35 @@
+# Empacotamento v4.1.0 — electron-builder só empacota; o Setup é NSIS direto
+# (makensis nativo), porque o NSIS do builder exige Wine32 e esta VM bloqueia
+# i386. Ver pesquisa-instalador-2026-12-20.md §5. Nada publicado.
+appId: br.tradutordejogos.passerelle
+productName: "Passerelle — Scanner de Localização para Tradutores de Jogos"
+copyright: "PolinRatdev"
+asar: false
+extraMetadata:
+  version: 4.1.0
+  author: PolinRatdev
+directories:
+  app: src
+  output: dist
+  buildResources: build
+files:
+  - "**/*"
+  - "!make-icon.py"
+extraFiles:
+  - from: src/LEIA-ME.txt
+    to: LEIA-ME.txt
+  - from: src/icon.ico
+    to: icon.ico
+  - from: build/LICENCAS-DE-TERCEIROS.txt
+    to: LICENCAS-DE-TERCEIROS.txt
+electronVersion: 45.3.2
+electronLanguages:
+  - pt-BR
+  - en-US
+win:
+  target:
+    - target: dir
+      arch: [x64]
+  icon: icon.ico
+  signAndEditExecutable: false
+publish: null

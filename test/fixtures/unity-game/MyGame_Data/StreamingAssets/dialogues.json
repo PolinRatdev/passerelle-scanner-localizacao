@@ -1,0 +1,24 @@
+{
+  "dialogues": [
+    {
+      "id": 1,
+      "speaker": "Anna",
+      "text": "Welcome to the old hotel, stranger."
+    },
+    {
+      "id": 2,
+      "speaker": "Anna",
+      "text": "Every room here hides a secret."
+    },
+    {
+      "id": 3,
+      "speaker": "Guest",
+      "text": "I just need a bed for the night."
+    },
+    {
+      "id": 4,
+      "speaker": "Anna",
+      "text": "Then follow me, and mind the stairs."
+    }
+  ]
+}

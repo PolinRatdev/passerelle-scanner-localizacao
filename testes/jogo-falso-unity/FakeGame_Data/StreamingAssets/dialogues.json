@@ -1,0 +1,16 @@
+{
+  "dialogues": [
+    {
+      "id": "intro_01",
+      "text": "Hello, traveler. The village needs your help."
+    },
+    {
+      "id": "intro_02",
+      "text": "Beware the forest at night, the wolves are hungry."
+    },
+    {
+      "id": "shop_01",
+      "text": "Buy a potion? It costs only ten gold coins."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "description": "Passerelle — Scanner de Localização para Tradutores de Jogos (aplicativo de desktop Electron, projeto em evolução — ainda não final): escaneia a pasta de um jogo instalado da sua própria cópia e gera um relatório dizendo onde estão os textos traduzíveis.",
+  "main": "main.js",
+  "name": "passerelle-scanner-localizacao",
+  "private": true,
+  "productName": "Passerelle — Scanner de Localização para Tradutores de Jogos",
+  "version": "4.1.0",
+  "author": "PolinRatdev",
+  "license": "MIT"
+}

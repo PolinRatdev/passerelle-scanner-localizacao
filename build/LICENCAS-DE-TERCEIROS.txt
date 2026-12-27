@@ -1,0 +1,21 @@
+LICENÇAS DE TERCEIROS — Passerelle — Scanner de Localização para Tradutores de Jogos
+====================================================================
+
+Ferramentas embutidas (só licenças permissivas; textos completos ao lado
+de cada ferramenta, em resources/app/tools/):
+- UEExtractor (SolicenTEAM): MIT — tools/UEExtractor/LICENSE-UEExtractor.txt
+- retoc (trumank): MIT — tools/retoc/LICENSE-retoc.txt
+- repak (trumank): MIT + Apache-2.0 — tools/repak/LICENSE-repak-*.txt
+- UE4TextExtractor (VD42): MIT NON-AI — tools/UE4TextExtractor/LICENSE-UE4TextExtractor.txt
+  (a restrição NON-AI proíbe usar a ferramenta para treinar modelos de IA;
+  extrair textos para localizar é o uso normal da ferramenta.)
+
+Fonte da interface: Pixelify Sans (peso 400), SIL Open Font
+License 1.1 — texto completo em resources/app/page/OFL.txt.
+
+Runtime: Electron (MIT) e Chromium (BSD e outras) — textos em
+LICENSES.chromium.html, na pasta de instalação.
+
+Ferramentas GPL (FModel, UnrealReZen, unrpa) NÃO são embutidas nem
+baixadas automaticamente: são externas, baixadas manualmente pelo
+usuário nas páginas oficiais, e ficam na pasta de dados do usuário.

@@ -1,0 +1,66 @@
+# Passerelle — nunca commitar builds, dados gerados ou arquivos de jogos
+node_modules/
+dist/
+dist-tmp/
+testes/saida/
+*.zip
+*.sha256
+*.log
+*.bak
+*.dmp
+settings.json
+tool.json
+manifestos/
+extracoes/
+*_dialogos_work/
+.env
+*.pem
+*.key
+
+# Binários: só as ferramentas embutidas e fixtures sintéticas nomeadas
+*.exe
+*.dll
+!src/tools/**/*.exe
+!src/tools/**/*.dll
+!test/fixtures/**/*.exe
+!testes/jogo-falso-*/**/*.exe
+!testes/jogo-falso-*/**/*.dll
+
+# Arquivos de jogos comerciais (fixtures sintéticas são a única exceção)
+*.pak
+*.ucas
+*.utoc
+*.uasset
+*.uexp
+*.umap
+*.locres
+*.usmap
+*.sig
+*.assets
+*.bundle
+*.pck
+*.rpa
+*.rpyc
+*.rgssad
+*.rgss2a
+*.rgss3a
+*.xp3
+*.pac
+*.nxd
+*.pzd
+*.translation
+!test/fixtures/**/*.pak
+!test/fixtures/**/*.locres
+!testes/jogo-falso-*/**/*.pak
+!testes/jogo-falso-*/**/*.locres
+!testes/jogo-falso-*/**/*.assets
+!testes/jogo-falso-*/**/*.pck
+!testes/jogo-falso-*/**/*.rpa
+
+# CSV gerado (fixtures nomeadas entram explicitamente, se um dia existirem)
+*.csv
+
+# Documentos internos de processo (não são texto público)
+BUILD-REPORT.md
+PLANO-*.md
+RELEASE-NOTES-*.md

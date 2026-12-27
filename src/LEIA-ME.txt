@@ -1,0 +1,375 @@
+PASSERELLE — SCANNER DE LOCALIZAÇÃO PARA TRADUTORES DE JOGOS v4.1.0
+(aplicativo para Windows, por PolinRatdev)
+
+STATUS: Projeto em evolução: ainda não é uma versão final e pode receber atualizações que mudem telas, formatos e comportamentos.
+
+Ferramenta de localização para uso na sua própria cópia legítima do jogo. O Passerelle não baixa, não distribui e não desbloqueia jogos, não contorna DRM nem proteção de cópia e não fornece chaves. Nomes de jogos, engines e empresas citados pertencem aos seus donos; este projeto não é afiliado nem endossado por eles. Não distribua arquivos ou textos extraídos de jogos comerciais.
+============================================================================
+
+INSTALAÇÃO (desde a v4.0.0): execute o arquivo
+"Passerelle-Setup-4.1.0.exe" e siga o
+assistente em português: ele pergunta onde instalar (se não quiser mudar
+nada, clique em Avançar até o fim — a opção recomendada é "somente para
+mim", sem senha de administrador), cria atalhos na área de trabalho e no
+menu Iniciar e registra o desinstalador no Windows. Atualizar é instalar
+por cima: configurações, manifestos, extrações e ferramentas baixadas
+ficam guardados na pasta de dados do usuário e não são apagados.
+Desinstalar remove o programa e os atalhos, mas mantém esses dados.
+
+AVISO DO WINDOWS (SmartScreen): como o instalador ainda não tem
+assinatura de código paga, o Windows pode mostrar "O Windows protegeu o
+seu PC" / editor desconhecido na primeira execução. Isso não significa
+vírus detectado: é o Windows dizendo que ainda não conhece o arquivo.
+Para continuar: clique em "Mais informações" e depois em "Executar assim
+mesmo". Nunca desative o Defender/SmartScreen por causa disso. Para
+conferir se o arquivo baixado é o original, compare o SHA-256 publicado
+ao lado do instalador (no PowerShell: Get-FileHash .\arquivo.exe).
+
+Também existe o ZIP portátil (sem instalar): extraia a pasta e execute
+"Passerelle — Scanner de Localização para Tradutores de Jogos.exe". Setup e ZIP
+compartilham os mesmos dados e ferramentas baixadas.
+
+O QUE MUDOU NA v4.1.0 (estudos 6–11 + Floral/Frosty, correções que
+estavam só no código-fonte desde a v4.0.4)
+- Unity: línguas do catálogo Addressables (endereços Texts/<código>,
+  aliases ua/zh-CT/es-LATAM normalizados com o código bruto citado);
+  bundles irmãos localization-asset-tables/assets não duplicam língua
+  (código curto × completo); arquivo de 0 bytes nunca é candidato
+  ALTA; config com credencial embutida vira BAIXA sem amostra no
+  relatório e fora de esforço/envio; texto solto abaixo do piso não
+  sustenta estimativa com contêiner não amostrado.
+- Unreal: culturas .locres lidas do índice do .pak são línguas
+  presentes (pt-BR presente não é mais desmentido pela nota).
+- Motores novos detectados: RE Engine (Capcom, .pak KPKA — não é
+  Unreal legado) e Faith Engine (Square Enix, .pac PACK em data/),
+  com pipeline conhecido, línguas declaradas e esforço honesto, sem
+  risco falso de AES/sem-pipeline.
+- RPG Maker XP/VX/VX Ace: o .rgssad/.rgss2a/.rgss3a é candidato ALTA
+  criptografado (proteção parcial, sem amostra inventada), Game.ini
+  não é JSON e languages [] vem com a nota de que as línguas não são
+  determináveis sem desempacotar.
+- Instalador: versão interna do Setup corrigida (estava 4.0.1).
+
+O QUE MUDOU NA v4.0.4 (estudo Halls of Torment, itens H1–H12)
+- Godot gettext: o Passerelle reconhece os arquivos .po dentro do .pck
+  e no registro do projeto — línguas separadas (pt-BR × pt-PT, cz e
+  es_XL sem inventar locale), arquivo .po morto nomeado, esforço
+  exato pelas chaves do conjunto atual e auditoria a partir do .po
+  sem extrair o pacote. Scripts .gdc compilados e fonte principal em
+  .res exportado entram no inventário.
+- Nota de compatibilidade (build customizada/GDExtension) não é mais
+  citada como evidência de língua.
+- Auditoria nova: pseudo-localização mascarada como quarto estado,
+  fonte dupla gettext (msgid × inglês editado, base declarada),
+  camada semântica datada por discriminantes, printf alterado por
+  dentro (%0,2f) como classe própria, crédito × regime e registro
+  português por paradigma (você × tu na flexão).
+
+O QUE MUDOU NA v4.0.3 (estudo Dome Keeper, itens D1–D11)
+- Godot: o Passerelle lê o índice do .pck sem extrair — línguas dos
+  arquivos .translation (pt-BR separado de pt-PT), língua registrada
+  × morta no projeto, CSV de localização, fontes .fontdata e
+  cifragem por entrada. Jogo Godot com pipeline não aparece mais
+  como "sem línguas/sem pipeline".
+- Contêiner binário não mostra mais amostra de cabeça como texto;
+  .pck Godot válido é prioridade ALTA; ferramenta recomendada é o
+  GDRE Tools oficial (GDRETools/gdsdecomp); build customizada
+  (GodotSteam) e GDExtension viram nota de compatibilidade.
+- Completion declarado pelo jogo é confrontado com o medido
+  (idênticas + ausentes + vazias) quando há texto acessível; sem
+  confronto possível, ele é declarado não-confrontável, nunca aceito.
+- Auditoria de línguas em tabela acessível: resíduo por sistema e
+  sobreposição entre línguas (Jaccard), placeholder classificado
+  (apagado/renomeado/trocado/digitado/pipe), diff de variantes irmãs
+  só onde ambas traduziram, mojibake por língua/chave e ausente
+  separado de idêntica. A checagem de tradução também flagra
+  mojibake e classifica placeholder divergente.
+
+O QUE MUDOU NA v4.0.2 (estudos Sennaar/Bloodless/Wanderstop)
+- Línguas detectadas por evidência interna em Unity/Unreal (bundles
+  Addressables, catálogo, CSV solto, índice do .pak, campos na DLL);
+  proteção honesta do .pak; esforço sem contar tabela de ferramenta
+  nem duplicata; versão UE lida do executável.
+
+O QUE MUDOU NA v4.0.1 (correções do dogfooding na demo real de um jogo comercial)
+- Instalação padrão Unreal não é mais "vários jogos": a pasta Engine/
+  (CrashReportClient) não conta como segundo jogo, e o caminho rápido e
+  o scan completo dão o mesmo veredito para a mesma pasta.
+- Versão do Unreal: aceita X.Y.Z quando lida do executável; quando não
+  dá para ler, declara geração provável a partir do contêiner (marcada
+  como provável, nunca como certeza) ou pede para declarar a versão no
+  FModel/UnrealReZen.
+- Esforço de tradução em jogo de contêiner: "desconhecido até extrair",
+  sem número inventado a partir de amostra.
+- "O que enviar" em IoStore manda o trio .pak+.utoc+.ucas (e o par
+  global.* nomeado); ferramentas recomendadas alinhadas à rota Zen.
+- Línguas, riscos, contagem e manifesto só do jogo (Engine/, pastas de
+  ferramenta e resíduos fora); manifesto declara o que excluiu e o
+  progresso anda dentro de arquivo grande.
+- Detector legado × Zen reconhece o contêiner .utoc/.ucas na pasta e
+  afirma a rota FModel → UnrealReZen.
+- Jogo aberto não ganha aviso de proteção; confiança exibida é a real.
+- UnrealReZen aponta para o fork atual (Nuked88) e os pré-requisitos
+  .NET estão declarados na Configuração (só instalar se pedir ao abrir).
+
+O QUE MUDOU NA v4.0.0
+- Interface nova: botões no lado (trilho de aço agrupado por fluxo),
+  faixa de contexto no topo com o jogo, o motor detectado e as etapas
+  1 Jogo → 2 Scan → 3 Textos → 4 Traduzir → 5 Instalador. O motor
+  detectado sobe para o grupo "Este jogo" em dourado; os outros motores
+  continuam visíveis, recolhidos. Papel de parede agora fica em
+  Configuração. Arrastar a pasta do jogo para a janela funciona, e o app
+  lembra dos jogos recentes ("continuar de onde parou").
+- Detector automático de verdade: 16 motores/formatos reconhecidos
+  (Unreal, Unity, Godot, Ren'Py, RPG Maker de todas as gerações,
+  GameMaker, Construct, Tyrano, KiriKiri, Wolf RPG, Source/Source 2,
+  MonoGame/FNA/XNA, LÖVE, NScripter, neoSphere e texto genérico), com
+  evidências mostradas na tela e confiança declarada (certeza /
+  provavelmente / não tenho certeza). Versão do motor só é afirmada
+  quando lida do próprio jogo, com a fonte. Motor detectado sem
+  pipeline ainda diz onde o texto mora e qual é a rota conhecida.
+- Instalador de verdade (acima) + ferramentas baixadas guardadas na
+  pasta de dados do usuário (sobrevivem a atualização e funcionam
+  mesmo instalando em Program Files).
+
+O QUE MUDOU NA v3.0.0
+O aplicativo deixou de ser só um extrator e virou um projeto de tradução
+de ida e volta com prova: aba nova "Projeto" (comparar versões, checar a
+tradução contra o glossário, validar e gerar instalador de um clique),
+detector de formato legado × Zen na aba Unreal com a rota de volta
+recomendada, e correções de confiança — reextrair nunca apaga um CSV já
+traduzido em silêncio (cópia de segurança datada antes), sucesso só com
+arquivo novo de verdade, devolução que aplica 0 linhas é aviso (não
+sucesso), linha cujo texto mudou desde a extração é pulada e reportada,
+e caminho escapando da pasta do jogo é recusado.
+
+COMO FUNCIONA
+1. Compre e instale o jogo na Steam.
+2. Abra o Passerelle, clique em "Escolher pasta do jogo…" e escolha a pasta
+   do jogo instalado (ou use "Detectar jogos da Steam" e escolha na lista).
+   O aplicativo lembra da pasta nas próximas vezes. Trocar de pasta
+   invalida o relatório e a "última extração" do jogo anterior.
+3. Clique em "Escanear pasta": ele detecta a engine (Unity, Unreal,
+   Godot, Ren'Py, RPG Maker ou neoSphere), inventaria os arquivos e
+   classifica onde estão os textos traduzíveis (ALTA / MÉDIA / BAIXA).
+4. Na aba Relatório, salve o relatório em HTML, JSON ou Markdown, se
+   quiser. A cada scan o aplicativo grava um manifesto SHA-256 dos
+   arquivos (aba Manifesto) e no próximo scan avisa o que o jogo
+   atualizou.
+5. Extraia os textos para CSV na aba da engine (itens 6–10), traduza a
+   coluna Translation (ou guarde o CSV para quem for traduzir) e siga o fluxo da
+   aba Projeto (item 11).
+
+ABAS
+Escanear · Relatório · Unreal · Unity · Godot · Ren'Py · RPG Maker ·
+Texto · Projeto · Configuração · Guia · Manifesto.
+As abas funcionam com o teclado (Tab até a aba, setas para trocar).
+
+6. EXTRAÇÃO DE TEXTOS (aba Unreal): para jogos Unreal Engine, o botão
+   "Extrair textos" gera um CSV com os textos acessíveis nos
+   arquivos .locres, tabelas de dados e tabelas de strings. O extrator
+   é o UEExtractor v1.0.8.8 (SolicenTEAM, licença MIT), que já vem
+   dentro do aplicativo (pasta tools/UEExtractor) — não precisa baixar
+   nada. Ele precisa do .NET 10 instalado no Windows; se faltar, o app
+   avisa e indica o download oficial da Microsoft. Jogos Unreal 5 com
+   IoStore às vezes pedem um arquivo .usmap (o mapa de assets do jogo);
+   se o extrator pedir, gere o .usmap a partir da sua própria
+   instalação com uma ferramenta de mapeamento, ou use um arquivo que
+   o desenvolvedor publique para esse fim, e coloque-o na pasta
+   principal do jogo.
+   O CSV fica numa pasta própria do aplicativo; o botão "Abrir pasta do
+   CSV" mostra onde ele está. Se o CSV anterior já tiver tradução
+   preenchida, uma cópia de segurança datada é guardada antes de gerar
+   o novo, e o app avisa onde ela ficou.
+
+7. FORMATO DOS ARQUIVOS — LEGADO × ZEN (aba Unreal, cartão 🧭): antes de
+   escrever a tradução de volta num jogo Unreal, detecte o formato dos
+   arquivos .uasset da pasta: legado (o .pak clássico, e o que o retoc
+   gera a partir do IoStore) ou Zen (IoStore, o formato original do
+   jogo). O cartão mostra as contagens, a rota recomendada e os avisos.
+   As lições que valem ouro: a conversão do retoc para Zen (to-zen) já
+   quebrou StringTables (menu com texto faltando) — nunca confie nela
+   sem um patch de controle com os arquivos originais; o empacotador
+   espera arquivos Zen, não legados; a rota recomendada é extrair os
+   arquivos Zen ORIGINAIS do jogo com o FModel, aplicar a tradução
+   neles e empacotar com o UnrealReZen. Este cartão só detecta e
+   recomenda: o aplicativo NÃO empacota IoStore sozinho.
+
+8. EXTRAÇÃO DE DIÁLOGOS (aba Unreal, 🎭): os diálogos da história vivem
+   nos arquivos .uasset de diálogo, dentro dos contêineres do jogo — o
+   CSV de textos (.locres) só traz a interface. O botão "Extrair
+   diálogos" executa 3 passos em sequência: converte os contêineres
+   IoStore (.utoc/.ucas) para .pak legado com o retoc v0.1.5, desempacota
+   o .pak com o repak v0.2.3 e lê os textos dos .uasset com o
+   UE4TextExtractor 0.25 (as três ferramentas já vêm dentro do
+   aplicativo, pasta tools/, com os textos das licenças). O resultado é
+   um CSV de diálogos no mesmo formato do CSV de textos, com uma coluna
+   a mais ("origem"). Atenção: a extração cria intermediários grandes
+   (o .pak legado + a pasta desempacotada, juntos ~2× o tamanho do
+   jogo) — o app avisa antes e tem um botão "Limpar arquivos
+   intermediários" para apagar depois (o CSV final fica guardado; a
+   limpeza nunca apaga arquivos .csv). Se o jogo for criptografado
+   (AES), o Passerelle não obtém nem distribui chaves: cole apenas
+   uma chave da sua própria cópia, obtida por meios legítimos (por
+   exemplo, fornecida pelo desenvolvedor para modding), antes de
+   extrair; sem ela, esta etapa não continua. As pastas de áudio
+   (WwiseAudio) são puladas automaticamente e a leitura é feita uma
+   pasta de conteúdo por vez: se uma pasta falhar, a extração continua
+   nas outras e avisa quais foram puladas. Arquivo antigo de execução
+   anterior nunca conta como resultado novo.
+
+9. VARREDURA PROFUNDA (aba Unreal, 🔍): se o CSV de diálogos vier quase
+   vazio (só interface), os diálogos podem estar guardados como texto
+   simples dentro dos .uasset. O botão "Varrer os arquivos do jogo" lê
+   todos os .uasset/.uexp/.umap desempacotados e procura falas (frases
+   longas, com cara de narrativa), gerando um CSV de strings
+   (<jogo>_strings.csv) e um resumo JSON. Usa a pasta desempacotada que
+   a extração de diálogos já criou (ou desempacota o jogo primeiro) e
+   também lista os arquivos de dados soltos (.json/.csv/.xml/.txt).
+   Esta etapa só lê, em Node puro (sem .NET, sem .usmap).
+
+10. EXTRAIR DIÁLOGOS PARA TRADUZIR (aba Unreal, 💬): tira o TEXTO
+    COMPLETO de cada fala e gera o CSV de tradução
+    (<jogo>_traducao.csv), com as colunas key, source, Translation,
+    falante, cena, origem e idioma, e a coluna Translation vazia,
+    pronta para traduzir. As fontes são CUE_DLG_ (um arquivo por fala),
+    GR_/LT_ (grafos de diálogo) e STB_ (tabelas de strings) — mais os
+    DataAssets do plugin de diálogo. A mesma fala em mais de uma fonte
+    vira uma só linha no CSV. Cada fala é marcada en ou fr; na dúvida,
+    marca en e avisa no resumo. Esta etapa só lê — a escrita de volta
+    nos .uasset segue a rota do item 7, com as ferramentas externas.
+
+11. ABAS POR ENGINE (Unity, Godot, Ren'Py, RPG Maker, Texto): cada aba
+    tem os mesmos 4 botões: "Detectar arquivos de texto", "Extrair
+    textos para CSV" (gera <jogo>_texto.csv no mesmo formato dos outros
+    CSVs), "Devolver tradução ao jogo" (escreve as traduções de volta
+    nos arquivos originais — cada original é copiado para um backup
+    .bak ANTES de escrever, e um backup que já existe nunca é
+    sobrescrito) e "Abrir pasta do CSV". Tetos da extração: 500
+    arquivos de texto e 10 MB por arquivo — o que ficar de fora pelos
+    tetos aparece na tela, com o motivo. Na devolução, linha cujo texto
+    atual divergiu do CSV é pulada e reportada (nunca aplicada na linha
+    errada), origem escapando da pasta do jogo é recusada, e 0 linhas
+    aplicadas é aviso, não sucesso. Limites honestos: Unity — o
+    write-back direto em arquivos .assets ainda não é suportado
+    (precisa de UnityPy ou AssetStudio, item 13); Godot — os textos
+    dentro do .pck precisam do GDRE Tools (item 13), só arquivos soltos
+    funcionam direto; Ren'Py — os .rpy funcionam direto, os .rpyc
+    precisam do unrpyc e os .rpa do unrpa ou do UnRen (item 13);
+    RPG Maker — os JSON de MV/MZ funcionam direto (extrair + devolver).
+
+12. PROJETO (aba 🧾): o caminho de volta em três cartões, na ordem do
+    fluxo.
+    1 · COMPARAR VERSÕES: o jogo atualizou? Escolha o CSV antigo já
+    traduzido e o CSV novo recém-extraído: o app gera um CSV de
+    trabalho com as linhas novas e mudadas para traduzir, preservando
+    a tradução das linhas que não mudaram, e conta o que é novo,
+    mudado, igual e removido (com amostras das removidas e aviso de
+    chaves duplicadas). Se o CSV de trabalho já existir com tradução
+    preenchida, uma cópia de segurança datada é guardada antes.
+    2 · CHECAR TRADUÇÃO: confira o CSV traduzido antes de empacotar —
+    placeholders divergentes, linhas vazias, chaves duplicadas, resto
+    provável em inglês e, com um glossário opcional (markdown com
+    tabelas "Original | PT-BR" ou CSV), termo travado ausente na
+    tradução e termo "não traduzir" alterado. O relatório vem por tipo
+    e contagem, com amostras. Corrija no CSV e rode de novo até limpar.
+    3 · GERAR INSTALADOR: valide a pasta do patch (os arquivos
+    traduzidos, já na estrutura do jogo; o CSV pode ser validado junto)
+    e gere a pasta pronta com INSTALAR.bat (mescla sem apagar, backup
+    datado antes, log em arquivo e verificação do que foi copiado —
+    "pronto" só com prova), DESINSTALAR.bat (restaura o backup) e
+    LEIA-ME.txt com os créditos de tradução e revisão. Teste o
+    INSTALAR numa cópia do jogo antes de enviar para alguém.
+    Atualização do jogo pela Steam pode sobrescrever a tradução: o
+    LEIA-ME avisa, e basta rodar o INSTALAR de novo.
+
+13. CONFIGURAÇÃO E FERRAMENTAS (aba ⚙️): a tabela lista as ferramentas
+    externas que o scanner sabe usar (retoc, repak, UE4TextExtractor,
+    UEExtractor, FModel, UnrealReZen, AssetStudio, UnityPy, GDRE Tools,
+    UnRen, unrpyc, unrpa e IoStorePackager), com para que serve cada
+    uma, família, licença, versão instalada verificada (ou "não
+    verificada"/"faltando" — o app nunca mostra a versão do registro
+    como se fosse a instalada) e caminho. Por ferramenta: "Baixar da
+    release oficial" (só para as de licença permissiva confirmada — as
+    GPL-3.0, como FModel, UnrealReZen e unrpa, e as sem licença
+    confirmada NÃO têm download automático nem são embutidas: baixe
+    manualmente no link oficial), "Instalar de um ZIP local" e
+    "Remover". A pasta da Steam pode ser escolhida com o botão de
+    procurar pasta (dica para o botão "Detectar jogos da Steam"). O
+    download baixa sempre da release oficial no GitHub e confere o
+    SHA-256 quando publicado. As ferramentas embutidas (retoc, repak,
+    UE4TextExtractor e UEExtractor) já vêm instaladas.
+
+O QUE O APLICATIVO FAZ E NÃO FAZ (honestidade)
+- O scan e as extrações só leem o jogo e escrevem CSVs numa pasta
+  própria do aplicativo.
+- A devolução em texto aberto e o instalador gerado ESCREVEM no jogo —
+  sempre com backup antes (.bak / backup datado) e caminho de volta.
+- O download de ferramentas usa a internet, só quando você clica, só
+  da release oficial, e nunca baixa ferramenta GPL sozinho.
+- Sem telemetria: nada é enviado para servidor nenhum.
+- A escrita de volta em .locres ainda NÃO é automatizada, e o
+  empacotamento IoStore (FModel + UnrealReZen) é guiado pela rota
+  recomendada, não executado pelo aplicativo.
+- O aplicativo e o instalador gerado são para Windows. O teste no
+  Windows real (incluindo o .bat gerado e as ferramentas externas
+  FModel/UnrealReZen) continua sendo a prova final no seu computador —
+  os núcleos foram testados fora do Windows, mas isso não substitui
+  abrir o jogo e conferir.
+
+ÍCONE DO APLICATIVO
+O .exe sai sem ícone gravado (limitação do build sem Wine): o ícone
+(lupa sobre o sol nascente) aparece na janela e na barra de tarefas.
+Para pôr o ícone no atalho: clique com o botão direito no atalho →
+Propriedades → Alterar Ícone → escolha o arquivo icon.ico que vem
+junto nesta pasta. No .exe direto, dá para aplicar com o programa
+um editor de recursos do Windows.
+
+O QUE O RELATÓRIO TRAZ
+- Engine detectada (e versão, quando identificável) + evidências
+- Idiomas oficiais já presentes no jogo
+- Tabela de arquivos candidatos: caminho, tamanho, formato (por magic
+  bytes), nº estimado de strings e 5 amostras de texto
+- Status de criptografia (.pak com cabeçalho ilegível = possível AES)
+- Textos em imagem e fontes (bloqueios clássicos de PT-BR)
+- Ferramentas recomendadas para extrair os textos daquele jogo
+- Lista exata do que guardar para quem for traduzir
+- Riscos/bloqueios e estimativa de esforço
+
+Aplicativo por PolinRatdev para o projeto Tradutor de Jogos.
+
+LICENÇAS DAS FERRAMENTAS EMBUTIDAS
+- Fonte Pixelify Sans (peso 400): SIL Open Font License 1.1 —
+  texto em page/OFL.txt
+- UEExtractor v1.0.8.8 (SolicenTEAM): licença MIT — texto em
+  tools/UEExtractor/LICENSE-UEExtractor.txt
+- retoc v0.1.5 (trumank): licença MIT — tools/retoc/LICENSE-retoc.txt
+- repak v0.2.3 (trumank): licença dupla MIT + Apache-2.0 —
+  tools/repak/LICENSE-repak-MIT.txt e LICENSE-repak-APACHE.txt
+- UE4TextExtractor 0.25 (VD42): licença MIT NON-AI —
+  tools/UE4TextExtractor/LICENSE-UE4TextExtractor.txt
+  (a restrição "NON-AI" proíbe usar a ferramenta para TREINAR
+  modelos de inteligência artificial; extrair os textos do jogo
+  para localizar não é treinar modelo — é o uso normal da
+  ferramenta. O texto completo da licença vai junto no aplicativo.)
+
+FERRAMENTAS EXTERNAS (aba Configuração) — NÃO EMBUTIDAS
+- FModel (4sval): licença GPL-3.0 — https://fmodel.app
+- UnrealReZen (fork atual Nuked88): licença GPL-3.0, experimental —
+  https://github.com/Nuked88/UnrealReZen/releases
+  (baixar o UnrealReZen-win-x64-*.zip da release latest; pré-requisito
+  .NET 8 Runtime x64 só se ele pedir ao abrir — link oficial da
+  Microsoft na aba Configuração, não instale por precaução. O FModel
+  provavelmente pede o .NET 10 Windows Desktop Runtime, idem.)
+- unrpa (Lattyware): licença GPL-3.0 — https://github.com/Lattyware/unrpa
+- unrpyc (CensoredUsername): licença não declarada —
+  https://github.com/CensoredUsername/unrpyc
+- IoStorePackager (Narknon): licença não declarada —
+  https://github.com/Narknon/IOStorePackager
+  Essas ferramentas são EXTERNAS: não são copiadas para dentro deste
+  aplicativo nem embutidas no ZIP do scanner, e o aplicativo nunca as
+  baixa sozinho. Ele apenas guia o download a partir das páginas
+  oficiais e localiza o executável já instalado no seu computador. As
+  ferramentas de licença permissiva (MIT e afins) podem ser baixadas
+  pelo próprio aplicativo na aba Configuração, sempre da release
+  oficial no GitHub.
